@@ -69,6 +69,10 @@ pub enum RociError {
     #[error("Certificate error: {0}")]
     Certificate(String),
 
+    /// Template errors
+    #[error("Template error: {0}")]
+    Template(String),
+
     /// Validation errors
     #[error("Validation error: {0}")]
     Validation(String),
