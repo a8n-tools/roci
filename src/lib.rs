@@ -23,7 +23,9 @@ pub use db::{AgentRepository, SessionRepository};
 pub use docker::{ComposeManager, ComposeResult, DockerClient, DockerVersion};
 pub use error::{Result, RociError};
 pub use security::VolumeValidator;
-pub use templates::{TemplateCache, TemplateConfig, TemplateInfo, TemplateParser, TemplateRepository};
+pub use templates::{
+    NickelRenderer, TemplateCache, TemplateConfig, TemplateInfo, TemplateParser, TemplateRepository,
+};
 pub use types::{
     Agent as AgentInfo, AgentId, AgentMessage, AgentStatus, Application, ApplicationUri, Container,
     ContainerId, ContainerState, ManagementState, SecretRef, ServerMessage,
