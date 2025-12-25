@@ -10,6 +10,7 @@ pub mod config;
 pub mod docker;
 pub mod error;
 pub mod security;
+pub mod server;
 pub mod types;
 
 pub use cli::{Cli, Command};
