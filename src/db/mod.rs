@@ -11,7 +11,7 @@ use tracing::info;
 
 use crate::error::RociError;
 
-pub use agents::AgentRepository;
+pub use agents::{AgentRepository, CreateAgent};
 pub use sessions::SessionRepository;
 
 /// Default maximum number of database connections.

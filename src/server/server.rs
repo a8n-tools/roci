@@ -9,6 +9,7 @@ use crate::error::RociError;
 use super::api;
 use super::state::AppState;
 use super::web as web_handlers;
+use super::ws;
 
 /// Run the ROCI server.
 ///
@@ -41,6 +42,7 @@ pub async fn run_server(config: ServerConfig) -> Result<(), RociError> {
     info!("Starting ROCI server on port {}", config.port);
     info!("API available at http://localhost:{}/api/v1/", config.port);
     info!("Web UI available at http://localhost:{}/", config.port);
+    info!("WebSocket endpoint at ws://localhost:{}/ws/agent", config.port);
 
     HttpServer::new(move || {
         App::new()
@@ -49,6 +51,8 @@ pub async fn run_server(config: ServerConfig) -> Result<(), RociError> {
             .wrap(middleware::Logger::default())
             // Compress responses
             .wrap(middleware::Compress::default())
+            // WebSocket route for agent connections
+            .route("/ws/agent", web::get().to(ws::agent_ws))
             // API routes - JSON responses
             .service(
                 web::scope("/api/v1")

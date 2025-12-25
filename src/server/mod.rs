@@ -11,6 +11,7 @@ pub mod middleware;
 pub mod server;
 pub mod state;
 pub mod web;
+pub mod ws;
 
 pub use server::run_server;
 pub use state::AppState;
