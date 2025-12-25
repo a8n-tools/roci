@@ -1,0 +1,69 @@
+{% extends "server/base.html" %}
+
+{% block title %}New Application - ROCI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">New Application</h1>
+        <p class="page-subtitle">Create a new application deployment</p>
+    </div>
+    <div class="page-actions">
+        <a href="/applications" class="btn btn-secondary">Cancel</a>
+    </div>
+</div>
+
+<div class="card">
+    <form method="POST" action="/applications">
+        <div class="form-group">
+            <label class="form-label" for="name">Application Name</label>
+            <input type="text" id="name" name="name" class="form-input" required
+                   placeholder="my-application"
+                   pattern="[a-z0-9][a-z0-9-]*[a-z0-9]"
+                   title="Lowercase letters, numbers, and hyphens only">
+            <p class="form-hint">A unique name for this application (lowercase, hyphens allowed)</p>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="description">Description</label>
+            <input type="text" id="description" name="description" class="form-input"
+                   placeholder="A brief description of this application">
+            <p class="form-hint">Optional description to help identify this application</p>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="agent_id">Target Agent</label>
+            <select id="agent_id" name="agent_id" class="form-select">
+                <option value="">Select an agent...</option>
+                {% for agent in agents %}
+                <option value="{{ agent.id }}"{% if agent.selected %} selected{% endif %}>
+                    {{ agent.hostname }} ({{ agent.ip_address }})
+                </option>
+                {% endfor %}
+            </select>
+            <p class="form-hint">The agent host where this application will run</p>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="compose_yaml">Docker Compose Configuration</label>
+            <textarea id="compose_yaml" name="compose_yaml" class="form-textarea" required
+                      placeholder="version: '3.8'
+services:
+  web:
+    image: nginx:latest
+    ports:
+      - '80:80'"></textarea>
+            <p class="form-hint">The Docker Compose YAML configuration for this application</p>
+        </div>
+
+        <div class="form-actions">
+            <a href="/applications" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create Application</button>
+        </div>
+    </form>
+</div>
+
+<div class="footer">
+    ROCI v{{ version }}
+</div>
+{% endblock %}

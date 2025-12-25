@@ -1,0 +1,195 @@
+{% extends "server/base.html" %}
+
+{% block title %}{{ agent.hostname }} - Agents - ROCI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">{{ agent.hostname }}</h1>
+        <p class="page-subtitle">Agent Details</p>
+    </div>
+    <div class="page-actions">
+        <a href="/agents" class="btn btn-secondary">Back to Agents</a>
+        {% if agent.status == "pending" %}
+        <button class="btn btn-primary"
+                hx-post="/agents/{{ agent.id }}/approve"
+                hx-swap="none"
+                hx-on::after-request="window.location.reload()">
+            Approve
+        </button>
+        <button class="btn btn-danger"
+                hx-post="/agents/{{ agent.id }}/reject"
+                hx-swap="none"
+                hx-on::after-request="window.location.reload()">
+            Reject
+        </button>
+        {% endif %}
+        {% if agent.status == "approved" %}
+        <button class="btn btn-danger"
+                hx-delete="/agents/{{ agent.id }}"
+                hx-confirm="Are you sure you want to delete this agent?"
+                hx-swap="none"
+                hx-on::after-request="window.location.href='/agents'">
+            Delete Agent
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Status</div>
+        <div class="stat-value" style="font-size: 1.25rem;">
+            {% if agent.status == "approved" %}
+                {% if agent.connected %}
+                <span class="status-indicator success">
+                    <span class="status-dot"></span>
+                    Connected
+                </span>
+                {% else %}
+                <span class="status-indicator warning">
+                    <span class="status-dot"></span>
+                    Offline
+                </span>
+                {% endif %}
+            {% else if agent.status == "pending" %}
+            <span class="status-indicator warning">
+                <span class="status-dot"></span>
+                Pending Approval
+            </span>
+            {% else if agent.status == "rejected" %}
+            <span class="status-indicator danger">
+                <span class="status-dot"></span>
+                Rejected
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">IP Address</div>
+        <div class="stat-value" style="font-size: 1.25rem;">{{ agent.ip_address }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Volume Base</div>
+        <div class="stat-value" style="font-size: 1rem;">{{ agent.volume_base }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Created</div>
+        <div class="stat-value" style="font-size: 1rem;">{{ agent.created_at }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Agent Information</h2>
+    </div>
+    <div class="table-container">
+        <table class="table">
+            <tbody>
+                <tr>
+                    <td style="width: 200px; font-weight: 500; color: var(--gray-600);">Agent ID</td>
+                    <td><code>{{ agent.id }}</code></td>
+                </tr>
+                <tr>
+                    <td style="font-weight: 500; color: var(--gray-600);">Hostname</td>
+                    <td>{{ agent.hostname }}</td>
+                </tr>
+                <tr>
+                    <td style="font-weight: 500; color: var(--gray-600);">IP Address</td>
+                    <td>{{ agent.ip_address }}</td>
+                </tr>
+                <tr>
+                    <td style="font-weight: 500; color: var(--gray-600);">Volume Base Path</td>
+                    <td><code>{{ agent.volume_base }}</code></td>
+                </tr>
+                <tr>
+                    <td style="font-weight: 500; color: var(--gray-600);">Status</td>
+                    <td>{{ agent.status }}</td>
+                </tr>
+                {% match agent.last_seen %}
+                {% when Some with (seen) %}
+                <tr>
+                    <td style="font-weight: 500; color: var(--gray-600);">Last Seen</td>
+                    <td>{{ seen }}</td>
+                </tr>
+                {% when None %}
+                {% endmatch %}
+                <tr>
+                    <td style="font-weight: 500; color: var(--gray-600);">Created At</td>
+                    <td>{{ agent.created_at }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if agent.status == "approved" %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Applications on this Agent</h2>
+        <a href="/applications/new?agent={{ agent.id }}" class="btn btn-primary btn-sm">Deploy Application</a>
+    </div>
+    {% if applications.is_empty() %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📱</div>
+        <h3 class="empty-state-title">No applications deployed</h3>
+        <p class="empty-state-text">Deploy an application to this agent to get started.</p>
+        <a href="/applications/new?agent={{ agent.id }}" class="btn btn-primary">Deploy Application</a>
+    </div>
+    {% else %}
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td>
+                        <a href="/applications/{{ app.id }}">{{ app.name }}</a>
+                    </td>
+                    <td>
+                        {% if app.status == "running" %}
+                        <span class="badge badge-success">
+                            <span class="status-dot"></span>
+                            Running
+                        </span>
+                        {% else if app.status == "stopped" %}
+                        <span class="badge badge-secondary">
+                            <span class="status-dot"></span>
+                            Stopped
+                        </span>
+                        {% else if app.status == "deploying" %}
+                        <span class="badge badge-info">
+                            <span class="status-dot"></span>
+                            Deploying
+                        </span>
+                        {% else if app.status == "error" %}
+                        <span class="badge badge-danger">
+                            <span class="status-dot"></span>
+                            Error
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="table-actions">
+                            <a href="/applications/{{ app.id }}" class="btn btn-secondary btn-sm">View</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="footer">
+    ROCI v{{ version }}
+</div>
+{% endblock %}

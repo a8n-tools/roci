@@ -1,0 +1,123 @@
+{% extends "server/base.html" %}
+
+{% block title %}Applications - ROCI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Applications</h1>
+        <p class="page-subtitle">Manage deployed applications</p>
+    </div>
+    <div class="page-actions">
+        <button class="btn btn-outline"
+                hx-get="/applications"
+                hx-target="#applications-content"
+                hx-swap="innerHTML">
+            Refresh
+        </button>
+        <a href="/applications/new" class="btn btn-primary">New Application</a>
+    </div>
+</div>
+
+<div id="applications-content">
+{% if applications.is_empty() %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state-icon">📱</div>
+        <h3 class="empty-state-title">No applications</h3>
+        <p class="empty-state-text">Create your first application to get started.</p>
+        <a href="/applications/new" class="btn btn-primary">Create Application</a>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Agent</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr id="app-row-{{ app.id }}">
+                    <td>
+                        <a href="/applications/{{ app.id }}" style="font-weight: 500; color: var(--primary); text-decoration: none;">
+                            {{ app.name }}
+                        </a>
+                        {% match app.description %}
+                        {% when Some with (desc) %}
+                        <div style="font-size: 0.8125rem; color: var(--gray-500); margin-top: 0.25rem;">{{ desc }}</div>
+                        {% when None %}
+                        {% endmatch %}
+                    </td>
+                    <td>
+                        {% if app.status == "running" %}
+                        <span class="badge badge-success">
+                            <span class="status-dot"></span>
+                            Running
+                        </span>
+                        {% else if app.status == "stopped" %}
+                        <span class="badge badge-secondary">
+                            <span class="status-dot"></span>
+                            Stopped
+                        </span>
+                        {% else if app.status == "deploying" %}
+                        <span class="badge badge-info">
+                            <span class="status-dot"></span>
+                            Deploying
+                        </span>
+                        {% else if app.status == "error" %}
+                        <span class="badge badge-danger">
+                            <span class="status-dot"></span>
+                            Error
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% match app.agent_name %}
+                        {% when Some with (name) %}
+                        <a href="/agents/{{ app.agent_id.unwrap() }}">{{ name }}</a>
+                        {% when None %}
+                        <span class="text-muted">Unassigned</span>
+                        {% endmatch %}
+                    </td>
+                    <td>{{ app.created_at }}</td>
+                    <td>
+                        <div class="table-actions">
+                            <a href="/applications/{{ app.id }}" class="btn btn-secondary btn-sm">View</a>
+                            <a href="/applications/{{ app.id }}/edit" class="btn btn-outline btn-sm">Edit</a>
+                            {% if app.status == "stopped" %}
+                            <button class="btn btn-success btn-sm"
+                                    hx-post="/applications/{{ app.id }}/deploy"
+                                    hx-target="#app-row-{{ app.id }}"
+                                    hx-swap="outerHTML">
+                                Deploy
+                            </button>
+                            {% else if app.status == "running" %}
+                            <button class="btn btn-secondary btn-sm"
+                                    hx-post="/applications/{{ app.id }}/stop"
+                                    hx-target="#app-row-{{ app.id }}"
+                                    hx-swap="outerHTML">
+                                Stop
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+</div>
+
+<div class="footer">
+    ROCI v{{ version }}
+</div>
+{% endblock %}

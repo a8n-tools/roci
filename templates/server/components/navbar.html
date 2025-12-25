@@ -1,0 +1,15 @@
+<nav class="navbar">
+    <a href="/" class="navbar-brand">
+        <span class="logo">📦</span>
+        <span>ROCI</span>
+    </a>
+    <div class="navbar-nav">
+        {% if pending_count > 0 %}
+        <a href="/agents/pending" class="nav-link">
+            <span class="badge-count">{{ pending_count }}</span> Pending
+        </a>
+        {% endif %}
+        <a href="/api/v1/health" class="nav-link">API</a>
+        <a href="/login" class="nav-link">Logout</a>
+    </div>
+</nav>

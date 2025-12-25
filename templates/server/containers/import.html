@@ -1,0 +1,109 @@
+{% extends "server/base.html" %}
+
+{% block title %}Import Containers - ROCI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Import Containers</h1>
+        <p class="page-subtitle">Import existing containers as ROCI applications</p>
+    </div>
+    <div class="page-actions">
+        <a href="/containers" class="btn btn-secondary">Cancel</a>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <span class="alert-icon">ℹ️</span>
+    <div>
+        <strong>Import existing containers</strong>
+        <p style="margin-top: 0.25rem;">
+            Select containers from connected agents to import as managed ROCI applications.
+            ROCI will generate a Docker Compose configuration based on the container's current state.
+        </p>
+    </div>
+</div>
+
+{% if containers.is_empty() %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state-icon">🐳</div>
+        <h3 class="empty-state-title">No containers available for import</h3>
+        <p class="empty-state-text">There are no unmanaged containers on connected agents.</p>
+        <a href="/containers" class="btn btn-primary">Back to Containers</a>
+    </div>
+</div>
+{% else %}
+<form method="POST" action="/containers/import">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Select Containers to Import</h2>
+        </div>
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">
+                            <input type="checkbox" id="select-all" onchange="toggleAll(this)">
+                        </th>
+                        <th>Name</th>
+                        <th>Image</th>
+                        <th>Status</th>
+                        <th>Agent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in containers %}
+                    <tr>
+                        <td>
+                            <input type="checkbox" name="container_ids" value="{{ item.container.id }}">
+                        </td>
+                        <td style="font-weight: 500;">{{ item.container.name }}</td>
+                        <td><code>{{ item.container.image }}</code></td>
+                        <td>
+                            {% match item.container.state %}
+                            {% when ContainerState::Running %}
+                            <span class="badge badge-success">
+                                <span class="status-dot"></span>
+                                Running
+                            </span>
+                            {% when ContainerState::Stopped %}
+                            <span class="badge badge-secondary">
+                                <span class="status-dot"></span>
+                                Stopped
+                            </span>
+                            {% when ContainerState::Exited with { code } %}
+                            <span class="badge badge-warning">
+                                <span class="status-dot"></span>
+                                Exited ({{ code }})
+                            </span>
+                            {% when _ %}
+                            <span class="badge badge-secondary">Unknown</span>
+                            {% endmatch %}
+                        </td>
+                        <td>{{ item.agent_hostname }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="form-actions">
+            <a href="/containers" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Import Selected</button>
+        </div>
+    </div>
+</form>
+{% endif %}
+
+<script>
+function toggleAll(checkbox) {
+    document.querySelectorAll('input[name="container_ids"]').forEach(cb => {
+        cb.checked = checkbox.checked;
+    });
+}
+</script>
+
+<div class="footer">
+    ROCI v{{ version }}
+</div>
+{% endblock %}

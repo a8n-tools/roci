@@ -55,12 +55,8 @@ pub async fn run_server(config: ServerConfig) -> Result<(), RociError> {
             .route("/ws/agent", web::get().to(ws::agent_ws))
             // API routes - JSON responses (configured in api module)
             .configure(api::configure)
-            // Web routes - HTML responses
-            .service(
-                web::scope("")
-                    .route("/", web::get().to(web_handlers::index))
-                    .route("/login", web::get().to(web_handlers::login)),
-            )
+            // Web routes - HTML responses (configured in web module)
+            .configure(web_handlers::configure)
     })
     .bind(("0.0.0.0", config.port))
     .map_err(|e| RociError::Config(format!("Failed to bind to port {}: {}", config.port, e)))?

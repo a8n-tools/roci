@@ -1,0 +1,32 @@
+{% match state %}
+{% when ContainerState::Running %}
+<span class="badge badge-success">
+    <span class="status-dot"></span>
+    Running
+</span>
+{% when ContainerState::Stopped %}
+<span class="badge badge-secondary">
+    <span class="status-dot"></span>
+    Stopped
+</span>
+{% when ContainerState::Restarting %}
+<span class="badge badge-danger">
+    <span class="status-dot"></span>
+    Restarting
+</span>
+{% when ContainerState::Exited with { code } %}
+<span class="badge badge-warning">
+    <span class="status-dot"></span>
+    Exited ({{ code }})
+</span>
+{% when ContainerState::Paused %}
+<span class="badge badge-info">
+    <span class="status-dot"></span>
+    Paused
+</span>
+{% when ContainerState::Dead %}
+<span class="badge badge-danger">
+    <span class="status-dot"></span>
+    Dead
+</span>
+{% endmatch %}

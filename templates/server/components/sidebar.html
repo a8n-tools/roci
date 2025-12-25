@@ -1,0 +1,44 @@
+<aside class="sidebar">
+    <div class="sidebar-section">
+        <div class="sidebar-heading">Overview</div>
+        <ul class="sidebar-nav">
+            <li><a href="/" class="sidebar-link{% if active_page == "dashboard" %} active{% endif %}">
+                <span class="sidebar-icon">📊</span>
+                Dashboard
+            </a></li>
+        </ul>
+    </div>
+    <div class="sidebar-section">
+        <div class="sidebar-heading">Management</div>
+        <ul class="sidebar-nav">
+            <li><a href="/agents" class="sidebar-link{% if active_page == "agents" %} active{% endif %}">
+                <span class="sidebar-icon">🖥️</span>
+                Agents
+                {% if pending_count > 0 %}
+                <span class="sidebar-badge">{{ pending_count }}</span>
+                {% endif %}
+            </a></li>
+            <li><a href="/applications" class="sidebar-link{% if active_page == "applications" %} active{% endif %}">
+                <span class="sidebar-icon">📱</span>
+                Applications
+            </a></li>
+            <li><a href="/containers" class="sidebar-link{% if active_page == "containers" %} active{% endif %}">
+                <span class="sidebar-icon">🐳</span>
+                Containers
+            </a></li>
+        </ul>
+    </div>
+    <div class="sidebar-section">
+        <div class="sidebar-heading">Settings</div>
+        <ul class="sidebar-nav">
+            <li><a href="/settings/policies" class="sidebar-link{% if active_page == "policies" %} active{% endif %}">
+                <span class="sidebar-icon">📜</span>
+                Policies
+            </a></li>
+            <li><a href="/settings" class="sidebar-link{% if active_page == "settings" %} active{% endif %}">
+                <span class="sidebar-icon">⚙️</span>
+                Settings
+            </a></li>
+        </ul>
+    </div>
+</aside>

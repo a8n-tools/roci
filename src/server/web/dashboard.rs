@@ -2,20 +2,54 @@
 
 use actix_web::{web, HttpResponse};
 use askama::Template;
+use std::collections::HashSet;
+use uuid::Uuid;
 
 use crate::server::state::AppState;
+use crate::types::AgentStatus;
 
 /// Version string for templates
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Agent view model for templates.
+#[derive(Debug, Clone)]
+pub struct AgentView {
+    pub id: Uuid,
+    pub hostname: String,
+    pub ip_address: String,
+    pub status: String,
+    pub volume_base: String,
+    pub last_seen: Option<String>,
+    pub created_at: String,
+    pub connected: bool,
+}
+
+/// Application view model for templates.
+#[derive(Debug, Clone)]
+pub struct AppView {
+    pub id: Uuid,
+    pub name: String,
+    pub description: Option<String>,
+    pub status: String,
+    pub agent_id: Option<Uuid>,
+    pub agent_name: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
 
 /// Dashboard template context.
 #[derive(Template)]
 #[template(path = "server/dashboard.html")]
 struct DashboardTemplate {
     version: &'static str,
+    active_page: &'static str,
+    pending_count: usize,
     agent_count: usize,
+    app_count: usize,
+    docker_connected: bool,
     uptime: String,
-    docker_status: &'static str,
+    recent_agents: Vec<AgentView>,
+    recent_apps: Vec<AppView>,
 }
 
 /// Login page template context.
@@ -28,24 +62,81 @@ struct LoginTemplate {
 
 /// GET / - Dashboard page
 pub async fn index(state: web::Data<AppState>) -> HttpResponse {
+    // Get connected agent IDs
+    let connected_ids: HashSet<String> = state
+        .agents
+        .read()
+        .await
+        .keys()
+        .map(|id| id.0.clone())
+        .collect();
+
+    // Get all agents from database
+    let agents = state.agent_repo.list().await.unwrap_or_default();
+    let pending_count = agents
+        .iter()
+        .filter(|a| a.status == AgentStatus::Pending.as_str())
+        .count();
+
+    let recent_agents: Vec<AgentView> = agents
+        .into_iter()
+        .take(5)
+        .map(|a| AgentView {
+            id: a.id,
+            hostname: a.hostname,
+            ip_address: a.ip_address.to_string(),
+            status: a.status.clone(),
+            volume_base: a.volume_base,
+            last_seen: a.last_seen.map(|t| t.format("%Y-%m-%d %H:%M").to_string()),
+            created_at: a.created_at.format("%Y-%m-%d %H:%M").to_string(),
+            connected: connected_ids.contains(&a.id.to_string()),
+        })
+        .collect();
+
+    // Get applications from database
+    let apps = state.app_repo.list().await.unwrap_or_default();
+    let app_count = apps.len();
+
+    // Get agent names for apps
+    let agent_names: std::collections::HashMap<Uuid, String> = state
+        .agent_repo
+        .list()
+        .await
+        .unwrap_or_default()
+        .into_iter()
+        .map(|a| (a.id, a.hostname))
+        .collect();
+
+    let recent_apps: Vec<AppView> = apps
+        .into_iter()
+        .take(5)
+        .map(|a| AppView {
+            id: a.id,
+            name: a.name,
+            description: a.description,
+            status: a.status,
+            agent_id: a.agent_id,
+            agent_name: a.agent_id.and_then(|id| agent_names.get(&id).cloned()),
+            created_at: a.created_at.format("%Y-%m-%d %H:%M").to_string(),
+            updated_at: a.updated_at.format("%Y-%m-%d %H:%M").to_string(),
+        })
+        .collect();
+
     let agent_count = state.agent_count().await;
     let uptime_secs = state.uptime_secs();
-
-    // Format uptime nicely
     let uptime = format_uptime(uptime_secs);
-
-    // Check Docker status
-    let docker_status = if state.docker.ping().await.is_ok() {
-        "Connected"
-    } else {
-        "Disconnected"
-    };
+    let docker_connected = state.docker.ping().await.is_ok();
 
     let template = DashboardTemplate {
         version: VERSION,
+        active_page: "dashboard",
+        pending_count,
         agent_count,
+        app_count,
+        docker_connected,
         uptime,
-        docker_status,
+        recent_agents,
+        recent_apps,
     };
 
     match template.render() {
@@ -68,7 +159,7 @@ pub async fn login() -> HttpResponse {
 }
 
 /// Format uptime seconds into a human-readable string.
-fn format_uptime(secs: u64) -> String {
+pub fn format_uptime(secs: u64) -> String {
     if secs < 60 {
         format!("{} seconds", secs)
     } else if secs < 3600 {

@@ -1,0 +1,91 @@
+{% extends "server/base.html" %}
+
+{% block title %}Pending Agents - ROCI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Pending Agents</h1>
+        <p class="page-subtitle">Agents awaiting approval</p>
+    </div>
+    <div class="page-actions">
+        <a href="/agents" class="btn btn-secondary">Back to All Agents</a>
+        <button class="btn btn-outline"
+                hx-get="/agents/pending"
+                hx-target="#pending-agents"
+                hx-swap="innerHTML">
+            Refresh
+        </button>
+    </div>
+</div>
+
+{% if pending_agents.is_empty() %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state-icon">✅</div>
+        <h3 class="empty-state-title">No pending agents</h3>
+        <p class="empty-state-text">All agent registration requests have been processed.</p>
+        <a href="/agents" class="btn btn-primary">View All Agents</a>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">
+    <span class="alert-icon">⚠️</span>
+    <div>
+        <strong>{{ pending_count }} agent(s) pending approval</strong>
+        <p style="margin-top: 0.25rem;">Review and approve or reject the agents below to allow them to connect.</p>
+    </div>
+</div>
+
+<div id="pending-agents" class="agent-grid">
+    {% for agent in pending_agents %}
+    <div class="agent-card" id="agent-{{ agent.id }}">
+        <div class="agent-card-header">
+            <div class="agent-info">
+                <span class="agent-icon">🖥️</span>
+                <div>
+                    <h3 class="agent-hostname">{{ agent.hostname }}</h3>
+                    <span class="agent-ip">{{ agent.ip_address }}</span>
+                </div>
+            </div>
+            <span class="status-indicator warning">
+                <span class="status-dot"></span>
+                Pending
+            </span>
+        </div>
+        <div class="agent-card-body">
+            <div class="agent-detail">
+                <span class="detail-label">Volume Base</span>
+                <span class="detail-value">{{ agent.volume_base }}</span>
+            </div>
+            <div class="agent-detail">
+                <span class="detail-label">Registered</span>
+                <span class="detail-value">{{ agent.created_at }}</span>
+            </div>
+        </div>
+        <div class="agent-card-actions">
+            <a href="/agents/{{ agent.id }}" class="btn btn-secondary btn-sm">View Details</a>
+            <button class="btn btn-primary btn-sm"
+                    hx-post="/agents/{{ agent.id }}/approve"
+                    hx-target="#agent-{{ agent.id }}"
+                    hx-swap="outerHTML">
+                <span class="htmx-indicator spinner"></span>
+                Approve
+            </button>
+            <button class="btn btn-danger btn-sm"
+                    hx-post="/agents/{{ agent.id }}/reject"
+                    hx-target="#agent-{{ agent.id }}"
+                    hx-swap="outerHTML">
+                <span class="htmx-indicator spinner"></span>
+                Reject
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="footer">
+    ROCI v{{ version }}
+</div>
+{% endblock %}
