@@ -32,5 +32,11 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 bollard = "0.18"
 futures = "0.3"
 
+# Web framework
+actix-web = "4"
+actix-files = "0.6"
+askama = { version = "0.12", features = ["with-actix-web"] }
+askama_actix = "0.14"
+
 [dev-dependencies]
 tempfile = "3"

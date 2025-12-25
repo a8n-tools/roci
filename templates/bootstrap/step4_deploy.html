@@ -1,0 +1,75 @@
+{% extends "bootstrap/base.html" %}
+
+{% block title %}ROCI Setup - Deploy{% endblock %}
+
+{% block progress %}
+<div class="progress-bar">
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Server</div>
+    </div>
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Admin</div>
+    </div>
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Security</div>
+    </div>
+    <div class="progress-step active">
+        <div class="step-number">4</div>
+        <div class="step-label">Deploy</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">5</div>
+        <div class="step-label">Complete</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Ready to Deploy</h1>
+<p class="subtitle">Review your configuration and deploy the ROCI stack.</p>
+
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div class="info-box">
+    <h3>Configuration Summary:</h3>
+    <ul style="margin-left: 1.5rem; color: var(--gray-600);">
+        <li><strong>Server:</strong> {{ domain }}</li>
+        <li><strong>Admin:</strong> {{ username }}</li>
+        <li><strong>2FA:</strong> Enabled</li>
+    </ul>
+</div>
+
+<div class="info-box">
+    <h3>Services to deploy:</h3>
+    <ul style="margin-left: 1.5rem; color: var(--gray-600);">
+        <li>PostgreSQL 17 (database)</li>
+        <li>Infisical (secrets management)</li>
+        <li>ROCI Server (container orchestration)</li>
+    </ul>
+</div>
+
+<form method="POST" action="/step/4" id="deploy-form">
+    <div id="deploy-status" style="display: none;">
+        <div style="text-align: center; padding: 2rem;">
+            <div class="spinner" style="width: 40px; height: 40px; border-width: 3px;"></div>
+            <p style="margin-top: 1rem; color: var(--gray-600);" id="status-message">Deploying...</p>
+        </div>
+    </div>
+
+    <div class="btn-group" id="deploy-buttons">
+        <a href="/step/3" class="btn btn-secondary">Back</a>
+        <button type="submit" class="btn btn-primary"
+                hx-post="/step/4"
+                hx-target="#deploy-form"
+                hx-swap="outerHTML">
+            <span class="btn-text">Deploy Stack</span>
+            <span class="spinner" style="display: none;"></span>
+        </button>
+    </div>
+</form>
+{% endblock %}

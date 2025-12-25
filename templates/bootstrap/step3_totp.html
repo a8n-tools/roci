@@ -1,0 +1,66 @@
+{% extends "bootstrap/base.html" %}
+
+{% block title %}ROCI Setup - Two-Factor Authentication{% endblock %}
+
+{% block progress %}
+<div class="progress-bar">
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Server</div>
+    </div>
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Admin</div>
+    </div>
+    <div class="progress-step active">
+        <div class="step-number">3</div>
+        <div class="step-label">Security</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">4</div>
+        <div class="step-label">Deploy</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">5</div>
+        <div class="step-label">Complete</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Two-Factor Authentication</h1>
+<p class="subtitle">Scan the QR code with your authenticator app.</p>
+
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<div style="text-align: center; margin: 2rem 0;">
+    <div style="background: white; padding: 1rem; display: inline-block; border-radius: 0.5rem; border: 1px solid var(--gray-200);">
+        <img src="data:image/svg+xml,{{ qr_code_svg }}" alt="TOTP QR Code" style="width: 200px; height: 200px;">
+    </div>
+</div>
+
+<div class="info-box">
+    <h3>Manual entry code:</h3>
+    <code style="word-break: break-all;">{{ totp_secret }}</code>
+</div>
+
+<form method="POST" action="/step/3">
+    <div class="form-group">
+        <label for="totp_code">Verification Code</label>
+        <input type="text" id="totp_code" name="totp_code"
+               placeholder="Enter 6-digit code"
+               pattern="[0-9]{6}"
+               maxlength="6"
+               autocomplete="off"
+               required>
+        <p class="hint">Enter the code shown in your authenticator app to verify setup.</p>
+    </div>
+
+    <div class="btn-group">
+        <a href="/step/2" class="btn btn-secondary">Back</a>
+        <button type="submit" class="btn btn-primary">Verify &amp; Continue</button>
+    </div>
+</form>
+{% endblock %}

@@ -2,7 +2,7 @@ use clap::Parser;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
-use roci::{Cli, Command};
+use roci::{bootstrap, BootstrapConfig, Cli, Command};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -21,8 +21,8 @@ async fn main() -> anyhow::Result<()> {
     // Match on the subcommand and run the appropriate mode
     match cli.command {
         Command::Bootstrap { port } => {
-            info!("Starting bootstrap mode on port {}", port);
-            // TODO: Implement bootstrap mode
+            let config = BootstrapConfig { port };
+            bootstrap::run_bootstrap(config).await?;
         }
         Command::Server { port } => {
             info!("Starting server mode on port {}", port);

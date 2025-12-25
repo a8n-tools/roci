@@ -4,6 +4,7 @@
 //! Provides a unified interface for deploying, managing, and monitoring
 //! containerized applications across one or more hosts.
 
+pub mod bootstrap;
 pub mod cli;
 pub mod config;
 pub mod docker;

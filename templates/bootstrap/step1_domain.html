@@ -1,0 +1,52 @@
+{% extends "bootstrap/base.html" %}
+
+{% block title %}ROCI Setup - Server Configuration{% endblock %}
+
+{% block progress %}
+<div class="progress-bar">
+    <div class="progress-step active">
+        <div class="step-number">1</div>
+        <div class="step-label">Server</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">2</div>
+        <div class="step-label">Admin</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">3</div>
+        <div class="step-label">Security</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">4</div>
+        <div class="step-label">Deploy</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">5</div>
+        <div class="step-label">Complete</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Server Configuration</h1>
+<p class="subtitle">Enter the domain or IP address where ROCI will be accessible.</p>
+
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<form method="POST" action="/step/1">
+    <div class="form-group">
+        <label for="domain">Domain or IP Address</label>
+        <input type="text" id="domain" name="domain"
+               placeholder="roci.example.com or 192.168.1.100"
+               value="{{ domain }}" required>
+        <p class="hint">This is where you'll access the ROCI web interface.</p>
+    </div>
+
+    <div class="btn-group">
+        <a href="/" class="btn btn-secondary">Back</a>
+        <button type="submit" class="btn btn-primary">Continue</button>
+    </div>
+</form>
+{% endblock %}

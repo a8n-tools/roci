@@ -1,0 +1,68 @@
+{% extends "bootstrap/base.html" %}
+
+{% block title %}ROCI Setup - Admin Account{% endblock %}
+
+{% block progress %}
+<div class="progress-bar">
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Server</div>
+    </div>
+    <div class="progress-step active">
+        <div class="step-number">2</div>
+        <div class="step-label">Admin</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">3</div>
+        <div class="step-label">Security</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">4</div>
+        <div class="step-label">Deploy</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">5</div>
+        <div class="step-label">Complete</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Create Admin Account</h1>
+<p class="subtitle">Set up your administrator credentials.</p>
+
+{% if let Some(err) = error %}
+<div class="error">{{ err }}</div>
+{% endif %}
+
+<form method="POST" action="/step/2">
+    <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username"
+               placeholder="admin"
+               value="{{ username }}"
+               minlength="3" required>
+        <p class="hint">At least 3 characters.</p>
+    </div>
+
+    <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               placeholder="Enter a strong password"
+               minlength="12" required>
+        <p class="hint">At least 12 characters. Use a mix of letters, numbers, and symbols.</p>
+    </div>
+
+    <div class="form-group">
+        <label for="password_confirm">Confirm Password</label>
+        <input type="password" id="password_confirm" name="password_confirm"
+               placeholder="Confirm your password"
+               required>
+    </div>
+
+    <div class="btn-group">
+        <a href="/step/1" class="btn btn-secondary">Back</a>
+        <button type="submit" class="btn btn-primary">Continue</button>
+    </div>
+</form>
+{% endblock %}

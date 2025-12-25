@@ -1,0 +1,30 @@
+{% extends "bootstrap/base.html" %}
+
+{% block title %}ROCI Setup - Welcome{% endblock %}
+
+{% block content %}
+<h1>Welcome to ROCI Setup</h1>
+<p class="subtitle">Let's get your container management system up and running.</p>
+
+<div class="info-box">
+    <h3>What we'll set up:</h3>
+    <ul style="margin-left: 1.5rem; color: var(--gray-600);">
+        <li>PostgreSQL database for state management</li>
+        <li>Infisical for secrets and configuration</li>
+        <li>ROCI server for container orchestration</li>
+    </ul>
+</div>
+
+<div class="info-box">
+    <h3>Requirements:</h3>
+    <ul style="margin-left: 1.5rem; color: var(--gray-600);">
+        <li>Docker with compose support</li>
+        <li>At least 2GB available memory</li>
+        <li>Network access for pulling images</li>
+    </ul>
+</div>
+
+<div class="btn-group" style="justify-content: flex-end;">
+    <a href="/step/1" class="btn btn-primary">Get Started</a>
+</div>
+{% endblock %}
