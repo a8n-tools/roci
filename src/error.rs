@@ -11,6 +11,23 @@ pub enum RociError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
 
+    /// Path is not under the allowed base directory
+    #[error("Path '{path}' is not under allowed base '{base}'")]
+    PathNotAllowed {
+        /// The path that was rejected
+        path: String,
+        /// The allowed base path
+        base: String,
+    },
+
+    /// Path is in the system deny list
+    #[error("Path '{0}' is in the system deny list")]
+    PathDenied(String),
+
+    /// Path contains a symlink that escapes the allowed base
+    #[error("Path '{0}' contains a symlink that escapes the allowed base")]
+    SymlinkEscape(String),
+
     /// General errors
     #[error("{0}")]
     Other(String),
