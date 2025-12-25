@@ -4,6 +4,7 @@
 //! implementations for all database entities.
 
 pub mod agents;
+pub mod applications;
 pub mod policies;
 pub mod sessions;
 
@@ -13,6 +14,7 @@ use tracing::info;
 use crate::error::RociError;
 
 pub use agents::{AgentRepository, CreateAgent};
+pub use applications::{ApplicationRepository, ApplicationStatus, CreateApplication};
 pub use policies::PolicyRepository;
 pub use sessions::SessionRepository;
 

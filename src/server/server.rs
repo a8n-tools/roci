@@ -53,12 +53,8 @@ pub async fn run_server(config: ServerConfig) -> Result<(), RociError> {
             .wrap(middleware::Compress::default())
             // WebSocket route for agent connections
             .route("/ws/agent", web::get().to(ws::agent_ws))
-            // API routes - JSON responses
-            .service(
-                web::scope("/api/v1")
-                    .route("/health", web::get().to(api::health_check))
-                    .route("/health/lite", web::get().to(api::health::check_lite)),
-            )
+            // API routes - JSON responses (configured in api module)
+            .configure(api::configure)
             // Web routes - HTML responses
             .service(
                 web::scope("")

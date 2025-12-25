@@ -6,7 +6,7 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use tokio::sync::{mpsc, RwLock};
 
-use crate::db::{AgentRepository, PolicyRepository, SessionRepository};
+use crate::db::{AgentRepository, ApplicationRepository, PolicyRepository, SessionRepository};
 use crate::docker::DockerClient;
 use crate::error::RociError;
 use crate::types::{Agent, AgentId, ServerMessage};
@@ -32,6 +32,8 @@ pub struct AppState {
     pub db_pool: PgPool,
     /// Agent repository for database operations
     pub agent_repo: AgentRepository,
+    /// Application repository for database operations
+    pub app_repo: ApplicationRepository,
     /// Policy repository for database operations
     pub policy_repo: PolicyRepository,
     /// Session repository for database operations
@@ -56,6 +58,7 @@ impl AppState {
         crate::db::run_migrations(&db_pool).await?;
 
         let agent_repo = AgentRepository::new(db_pool.clone());
+        let app_repo = ApplicationRepository::new(db_pool.clone());
         let policy_repo = PolicyRepository::new(db_pool.clone());
         let session_repo = SessionRepository::new(db_pool.clone());
 
@@ -67,6 +70,7 @@ impl AppState {
             docker,
             db_pool,
             agent_repo,
+            app_repo,
             policy_repo,
             session_repo,
             policy_evaluator,
@@ -80,6 +84,7 @@ impl AppState {
     /// Useful for testing or custom configurations.
     pub fn with_docker_and_pool(docker: DockerClient, db_pool: PgPool) -> Self {
         let agent_repo = AgentRepository::new(db_pool.clone());
+        let app_repo = ApplicationRepository::new(db_pool.clone());
         let policy_repo = PolicyRepository::new(db_pool.clone());
         let session_repo = SessionRepository::new(db_pool.clone());
         let policy_evaluator = PolicyEvaluator::new(None);
@@ -88,6 +93,7 @@ impl AppState {
             docker,
             db_pool,
             agent_repo,
+            app_repo,
             policy_repo,
             session_repo,
             policy_evaluator,
