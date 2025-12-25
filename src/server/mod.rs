@@ -8,6 +8,7 @@
 
 pub mod api;
 pub mod middleware;
+pub mod policies;
 pub mod server;
 pub mod state;
 pub mod web;

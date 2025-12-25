@@ -7,12 +7,14 @@ pub mod agent;
 pub mod application;
 pub mod container;
 pub mod message;
+pub mod policy;
 
 // Re-export commonly used types
 pub use agent::{Agent, AgentId, AgentStatus};
 pub use application::{Application, ApplicationUri, ManagementState};
 pub use container::{Container, ContainerId, ContainerState};
 pub use message::{AgentMessage, SecretRef, ServerMessage};
+pub use policy::{ApprovalPolicy, PolicyAction, PolicyMatchType};
 
 #[cfg(test)]
 mod tests {

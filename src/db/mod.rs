@@ -4,6 +4,7 @@
 //! implementations for all database entities.
 
 pub mod agents;
+pub mod policies;
 pub mod sessions;
 
 use sqlx::postgres::{PgPool, PgPoolOptions};
@@ -12,6 +13,7 @@ use tracing::info;
 use crate::error::RociError;
 
 pub use agents::{AgentRepository, CreateAgent};
+pub use policies::PolicyRepository;
 pub use sessions::SessionRepository;
 
 /// Default maximum number of database connections.

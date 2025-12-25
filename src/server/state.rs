@@ -6,10 +6,12 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use tokio::sync::{mpsc, RwLock};
 
-use crate::db::{AgentRepository, SessionRepository};
+use crate::db::{AgentRepository, PolicyRepository, SessionRepository};
 use crate::docker::DockerClient;
 use crate::error::RociError;
 use crate::types::{Agent, AgentId, ServerMessage};
+
+use super::policies::PolicyEvaluator;
 
 /// A connected agent with its communication channel.
 #[derive(Debug)]
@@ -30,8 +32,12 @@ pub struct AppState {
     pub db_pool: PgPool,
     /// Agent repository for database operations
     pub agent_repo: AgentRepository,
+    /// Policy repository for database operations
+    pub policy_repo: PolicyRepository,
     /// Session repository for database operations
     pub session_repo: SessionRepository,
+    /// Policy evaluator for agent registration
+    pub policy_evaluator: PolicyEvaluator,
     /// Connected agents indexed by their ID
     pub agents: RwLock<HashMap<AgentId, ConnectedAgent>>,
     /// Server start time
@@ -50,13 +56,20 @@ impl AppState {
         crate::db::run_migrations(&db_pool).await?;
 
         let agent_repo = AgentRepository::new(db_pool.clone());
+        let policy_repo = PolicyRepository::new(db_pool.clone());
         let session_repo = SessionRepository::new(db_pool.clone());
+
+        // Load policies from database and initialize evaluator
+        let policies = policy_repo.list_enabled().await.unwrap_or_default();
+        let policy_evaluator = PolicyEvaluator::with_policies(policies, None);
 
         Ok(Self {
             docker,
             db_pool,
             agent_repo,
+            policy_repo,
             session_repo,
+            policy_evaluator,
             agents: RwLock::new(HashMap::new()),
             started_at: std::time::Instant::now(),
         })
@@ -67,16 +80,27 @@ impl AppState {
     /// Useful for testing or custom configurations.
     pub fn with_docker_and_pool(docker: DockerClient, db_pool: PgPool) -> Self {
         let agent_repo = AgentRepository::new(db_pool.clone());
+        let policy_repo = PolicyRepository::new(db_pool.clone());
         let session_repo = SessionRepository::new(db_pool.clone());
+        let policy_evaluator = PolicyEvaluator::new(None);
 
         Self {
             docker,
             db_pool,
             agent_repo,
+            policy_repo,
             session_repo,
+            policy_evaluator,
             agents: RwLock::new(HashMap::new()),
             started_at: std::time::Instant::now(),
         }
+    }
+
+    /// Reload policies from the database.
+    pub async fn reload_policies(&self) -> Result<(), RociError> {
+        let policies = self.policy_repo.list_enabled().await?;
+        self.policy_evaluator.set_policies(policies).await;
+        Ok(())
     }
 
     /// Get the number of connected agents.

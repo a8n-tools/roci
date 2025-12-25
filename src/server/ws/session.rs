@@ -8,8 +8,9 @@ use tracing::{debug, error, info, warn};
 use uuid::Uuid;
 
 use crate::db::CreateAgent;
+use crate::server::policies::evaluator::RegistrationContext;
 use crate::server::state::AppState;
-use crate::types::{Agent, AgentId, AgentMessage, AgentStatus, ServerMessage};
+use crate::types::{Agent, AgentId, AgentMessage, AgentStatus, PolicyAction, ServerMessage};
 
 /// An active WebSocket session with an agent.
 pub struct AgentSession {
@@ -191,12 +192,16 @@ impl AgentSession {
             hostname, ip_address
         );
 
-        // For now, implement auto-approval policy
-        // In production, this would check against configured policies
-        let (status, response) = self.evaluate_registration(&hostname, &totp).await;
+        // Evaluate against configured policies
+        let context = RegistrationContext {
+            hostname: hostname.clone(),
+            ip_address,
+            totp_code: totp,
+        };
+        let action = self.state.policy_evaluator.evaluate(&context).await;
 
-        match status {
-            AgentStatus::Approved => {
+        match action {
+            PolicyAction::Approve => {
                 // Create agent in database first
                 let create_agent = CreateAgent {
                     hostname: hostname.clone(),
@@ -261,43 +266,32 @@ impl AgentSession {
                     })
                     .await;
             }
-            AgentStatus::Pending => {
-                info!("Agent registration pending manual approval");
+            PolicyAction::Pending => {
+                info!("Agent registration from {} pending manual approval", hostname);
+
+                // Save to database with pending status
+                let create_agent = CreateAgent {
+                    hostname: hostname.clone(),
+                    ip_address,
+                    volume_base: volume_base.clone(),
+                    certificate_fingerprint: None,
+                };
+
+                if let Err(e) = self.state.agent_repo.create(&create_agent).await {
+                    error!("Failed to save pending agent to database: {}", e);
+                }
+
                 let _ = self.send_to_agent(ServerMessage::RegistrationPending).await;
             }
-            AgentStatus::Rejected => {
-                let reason = match response {
-                    Some(r) => r,
-                    None => "Registration rejected".to_string(),
-                };
-                warn!("Agent registration rejected: {}", reason);
+            PolicyAction::Reject => {
+                warn!("Agent registration from {} rejected by policy", hostname);
                 let _ = self
-                    .send_to_agent(ServerMessage::RegistrationRejected { reason })
+                    .send_to_agent(ServerMessage::RegistrationRejected {
+                        reason: "Registration rejected by policy".to_string(),
+                    })
                     .await;
             }
-            AgentStatus::Disconnected => {
-                // This shouldn't happen during registration
-                unreachable!()
-            }
         }
-    }
-
-    /// Evaluate registration request against approval policies.
-    ///
-    /// Returns the resulting status and optional reason message.
-    async fn evaluate_registration(
-        &self,
-        _hostname: &str,
-        _totp: &Option<String>,
-    ) -> (AgentStatus, Option<String>) {
-        // TODO: Implement configurable approval policies:
-        // - Auto-approve all
-        // - Require TOTP
-        // - Require manual approval
-        // - IP/hostname whitelist
-
-        // For now, auto-approve all registrations
-        (AgentStatus::Approved, None)
     }
 
     /// Send a message to the connected agent.

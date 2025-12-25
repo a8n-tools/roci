@@ -49,6 +49,10 @@ totp-rs = { version = "5", features = ["qr", "gen_secret"] }
 rand = "0.8"
 base64 = "0.22"
 
+# Networking
+ipnet = "2"
+hickory-resolver = { version = "0.25", features = ["system-config", "tokio"] }
+
 # Database
 sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "chrono", "uuid"] }
 uuid = { version = "1", features = ["v4", "serde"] }
