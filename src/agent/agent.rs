@@ -161,7 +161,7 @@ impl Agent {
 
         // Send initial registration with discovery data
         match connection.register(&discovery_result).await? {
-            RegistrationResponse::Approved { agent_id } => {
+            RegistrationResponse::Approved { agent_id, .. } => {
                 info!("Agent approved with ID: {}", agent_id);
             }
             RegistrationResponse::Pending => {

@@ -1,6 +1,7 @@
 //! Server connection handling for the agent.
 //!
-//! Manages WebSocket connection to the ROCI server with automatic reconnection.
+//! Manages WebSocket connection to the ROCI server with automatic reconnection
+//! and mTLS authentication.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,6 +13,9 @@ use tokio_tungstenite::{connect_async, tungstenite::Message};
 use tracing::{debug, error, info, warn};
 
 use crate::error::RociError;
+use crate::security::{
+    generate_csr, AgentCertificate, CredentialManager, CsrResult,
+};
 
 use super::discovery::DiscoveryResult;
 use super::executor::{AgentCommand, CommandResult};
@@ -26,6 +30,8 @@ pub enum AgentMessage {
         ip_address: String,
         volume_base: String,
         totp: Option<String>,
+        /// Certificate Signing Request (CSR) in PEM format.
+        csr: Option<String>,
         containers: Vec<ContainerInfo>,
     },
     /// Heartbeat with current state.
@@ -59,14 +65,23 @@ pub enum ServerMessage {
     /// Registration approved.
     RegistrationApproved {
         agent_id: String,
+        /// Signed certificate in PEM format.
         certificate: Option<String>,
+        /// CA certificate in PEM format.
+        ca_certificate: Option<String>,
     },
     /// Registration is pending approval.
     RegistrationPending,
     /// Registration rejected.
     RegistrationRejected { reason: String },
     /// Agent approved (after pending).
-    AgentApproved { agent_id: String },
+    AgentApproved {
+        agent_id: String,
+        /// Signed certificate in PEM format.
+        certificate: Option<String>,
+        /// CA certificate in PEM format.
+        ca_certificate: Option<String>,
+    },
     /// Command to execute.
     Command {
         id: String,
@@ -91,7 +106,11 @@ pub enum ConnectionState {
 /// Registration response.
 #[derive(Debug, Clone)]
 pub enum RegistrationResponse {
-    Approved { agent_id: String },
+    Approved {
+        agent_id: String,
+        certificate: Option<String>,
+        ca_certificate: Option<String>,
+    },
     Pending,
 }
 
@@ -107,6 +126,12 @@ pub struct ServerConnection {
     state: ConnectionState,
     /// Agent ID (set after approval).
     agent_id: Option<String>,
+    /// Pending CSR result (key pair and CSR).
+    pending_csr: Option<CsrResult>,
+    /// Agent certificate (after approval).
+    certificate: Option<AgentCertificate>,
+    /// Credential manager for saving/loading credentials.
+    credential_manager: CredentialManager,
     /// WebSocket sender (wrapped in Arc<Mutex> for sharing).
     ws_sender: Option<Arc<Mutex<futures::stream::SplitSink<
         tokio_tungstenite::WebSocketStream<
@@ -121,15 +146,33 @@ pub struct ServerConnection {
 impl ServerConnection {
     /// Create a new server connection.
     pub fn new(server_url: String, totp: Option<String>) -> Self {
+        let credential_manager = CredentialManager::for_agent();
+
+        // Try to load existing credentials
+        let certificate = credential_manager.load_credentials().ok();
+
         Self {
             server_url,
             totp,
             volume_base: String::new(),
             state: ConnectionState::Disconnected,
             agent_id: None,
+            pending_csr: None,
+            certificate,
+            credential_manager,
             ws_sender: None,
             message_rx: None,
         }
+    }
+
+    /// Check if we have valid credentials.
+    pub fn has_credentials(&self) -> bool {
+        self.certificate.is_some()
+    }
+
+    /// Get the agent certificate if available.
+    pub fn certificate(&self) -> Option<&AgentCertificate> {
+        self.certificate.as_ref()
     }
 
     /// Set the volume base path.
@@ -352,6 +395,13 @@ impl ServerConnection {
         // Get local IP
         let ip_address = get_local_ip().unwrap_or_else(|_| "unknown".to_string());
 
+        // Generate CSR for certificate request
+        let csr_result = generate_csr(&hostname)?;
+        let csr_pem = csr_result.csr_pem.clone();
+
+        // Store the CSR result so we can use the key pair later
+        self.pending_csr = Some(csr_result);
+
         // Convert containers to ContainerInfo
         let containers: Vec<ContainerInfo> = discovery
             .containers
@@ -367,12 +417,13 @@ impl ServerConnection {
             })
             .collect();
 
-        // Send registration request
+        // Send registration request with CSR
         let request = AgentMessage::RegistrationRequest {
             hostname,
             ip_address,
             volume_base: self.volume_base.clone(),
             totp: self.totp.clone(),
+            csr: Some(csr_pem),
             containers,
         };
 
@@ -380,11 +431,21 @@ impl ServerConnection {
 
         // Wait for response
         match self.recv_timeout(Duration::from_secs(30)).await? {
-            Some(ServerMessage::RegistrationApproved { agent_id, .. }) => {
+            Some(ServerMessage::RegistrationApproved { agent_id, certificate, ca_certificate }) => {
                 info!("Registration approved, agent_id: {}", agent_id);
                 self.agent_id = Some(agent_id.clone());
                 self.state = ConnectionState::Connected;
-                Ok(RegistrationResponse::Approved { agent_id })
+
+                // Save credentials if we received a certificate
+                if let Some(ref cert_pem) = certificate {
+                    self.save_credentials(cert_pem, ca_certificate.as_deref())?;
+                }
+
+                Ok(RegistrationResponse::Approved {
+                    agent_id,
+                    certificate,
+                    ca_certificate,
+                })
             }
             Some(ServerMessage::RegistrationPending) => {
                 info!("Registration pending approval");
@@ -393,6 +454,8 @@ impl ServerConnection {
             }
             Some(ServerMessage::RegistrationRejected { reason }) => {
                 error!("Registration rejected: {}", reason);
+                // Clear pending CSR
+                self.pending_csr = None;
                 Err(RociError::RegistrationRejected(reason))
             }
             Some(other) => {
@@ -406,20 +469,57 @@ impl ServerConnection {
         }
     }
 
+    /// Save credentials received from the server.
+    fn save_credentials(&mut self, cert_pem: &str, ca_cert_pem: Option<&str>) -> Result<(), RociError> {
+        // We need the pending CSR to get the private key
+        let csr_result = self.pending_csr.take().ok_or_else(|| {
+            RociError::Certificate("No pending CSR - cannot save credentials".to_string())
+        })?;
+
+        let key_pem = &csr_result.private_key_pem;
+
+        // Save credentials to disk
+        self.credential_manager.save_credentials(key_pem, cert_pem)?;
+
+        // Save CA certificate if provided
+        if let Some(ca_pem) = ca_cert_pem {
+            self.credential_manager.save_ca_cert(ca_pem)?;
+        }
+
+        // Update our certificate
+        let fingerprint = crate::security::fingerprint(cert_pem)?;
+        self.certificate = Some(AgentCertificate {
+            private_key_pem: key_pem.clone(),
+            certificate_pem: cert_pem.to_string(),
+            fingerprint,
+        });
+
+        info!("Credentials saved successfully");
+
+        Ok(())
+    }
+
     /// Wait for approval from the server.
     pub async fn wait_for_approval(&mut self) -> Result<String, RociError> {
         info!("Waiting for approval...");
 
         loop {
             match self.recv().await {
-                Some(ServerMessage::AgentApproved { agent_id }) => {
+                Some(ServerMessage::AgentApproved { agent_id, certificate, ca_certificate }) => {
                     info!("Agent approved with ID: {}", agent_id);
                     self.agent_id = Some(agent_id.clone());
                     self.state = ConnectionState::Connected;
+
+                    // Save credentials if we received a certificate
+                    if let Some(ref cert_pem) = certificate {
+                        self.save_credentials(cert_pem, ca_certificate.as_deref())?;
+                    }
+
                     return Ok(agent_id);
                 }
                 Some(ServerMessage::RegistrationRejected { reason }) => {
                     error!("Registration rejected: {}", reason);
+                    self.pending_csr = None;
                     return Err(RociError::RegistrationRejected(reason));
                 }
                 Some(ServerMessage::Disconnect { reason }) => {
@@ -548,16 +648,34 @@ mod tests {
 
     #[test]
     fn test_server_message_deserialization() {
-        let json = r#"{"type":"registration_approved","agent_id":"agent-123","certificate":null}"#;
+        let json = r#"{"type":"registration_approved","agent_id":"agent-123","certificate":null,"ca_certificate":null}"#;
         let msg: ServerMessage = serde_json::from_str(json).unwrap();
 
         match msg {
-            ServerMessage::RegistrationApproved { agent_id, certificate } => {
+            ServerMessage::RegistrationApproved { agent_id, certificate, ca_certificate } => {
                 assert_eq!(agent_id, "agent-123");
                 assert!(certificate.is_none());
+                assert!(ca_certificate.is_none());
             }
             _ => panic!("Wrong message type"),
         }
+    }
+
+    #[test]
+    fn test_registration_request_with_csr() {
+        let msg = AgentMessage::RegistrationRequest {
+            hostname: "test-host".to_string(),
+            ip_address: "192.168.1.1".to_string(),
+            volume_base: "/data".to_string(),
+            totp: Some("123456".to_string()),
+            csr: Some("-----BEGIN CERTIFICATE REQUEST-----\ntest\n-----END CERTIFICATE REQUEST-----".to_string()),
+            containers: vec![],
+        };
+
+        let json = serde_json::to_string(&msg).unwrap();
+        assert!(json.contains("\"type\":\"registration_request\""));
+        assert!(json.contains("\"csr\""));
+        assert!(json.contains("CERTIFICATE REQUEST"));
     }
 
     #[test]

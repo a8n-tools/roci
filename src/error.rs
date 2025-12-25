@@ -65,6 +65,10 @@ pub enum RociError {
     #[error("Unexpected message received")]
     UnexpectedMessage,
 
+    /// Certificate/TLS errors
+    #[error("Certificate error: {0}")]
+    Certificate(String),
+
     /// Validation errors
     #[error("Validation error: {0}")]
     Validation(String),
