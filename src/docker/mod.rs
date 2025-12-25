@@ -8,7 +8,7 @@ mod compose;
 mod containers;
 
 pub use client::{DockerClient, DockerVersion};
-pub use compose::ComposeResult;
+pub use compose::{ComposeManager, ComposeResult};
 
 #[cfg(test)]
 mod integration_tests {
@@ -80,8 +80,99 @@ mod integration_tests {
     #[tokio::test]
     #[ignore = "Requires Docker to be available"]
     async fn test_compose_available() {
-        let available = DockerClient::compose_available().await;
+        let available = ComposeManager::is_available().await;
         println!("Docker Compose available: {}", available);
-        // Don't assert - compose might not be installed
+        assert!(available, "Docker Compose should be available for this test");
+    }
+
+    /// Integration test for deploying a simple nginx container via compose.
+    /// Run with: cargo test -- --ignored test_compose_deploy_nginx
+    #[tokio::test]
+    #[ignore = "Requires Docker to be available"]
+    async fn test_compose_deploy_nginx() {
+        let client = DockerClient::connect().await.expect("Failed to connect to Docker");
+        let manager = ComposeManager::new(client.clone());
+
+        // Use a unique project name to avoid conflicts
+        let project_name = format!("roci-test-{}", std::process::id());
+
+        let compose_yml = r#"
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "18080:80"
+"#;
+
+        // Deploy the stack
+        println!("Deploying nginx stack as project '{}'...", project_name);
+        let result = manager.deploy(compose_yml, &project_name).await;
+        assert!(result.is_ok(), "Failed to deploy: {:?}", result);
+
+        let result = result.unwrap();
+        println!("Deploy stdout: {}", result.stdout);
+        println!("Deploy stderr: {}", result.stderr);
+
+        // Verify the container is running
+        let containers = client.list_containers().await.unwrap();
+        let nginx_container = containers
+            .iter()
+            .find(|c| c.compose_project.as_deref() == Some(&project_name));
+        assert!(
+            nginx_container.is_some(),
+            "Nginx container not found in project"
+        );
+
+        // Get the status
+        let ps_result = manager.ps(&project_name).await;
+        assert!(ps_result.is_ok(), "Failed to get status: {:?}", ps_result);
+        println!("PS result: {}", ps_result.unwrap().stdout);
+
+        // Clean up - remove the stack
+        println!("Cleaning up...");
+        let down_result = manager.down(&project_name).await;
+        assert!(down_result.is_ok(), "Failed to clean up: {:?}", down_result);
+
+        println!("Test completed successfully!");
+    }
+
+    /// Integration test for compose lifecycle operations.
+    /// Run with: cargo test -- --ignored test_compose_lifecycle
+    #[tokio::test]
+    #[ignore = "Requires Docker to be available"]
+    async fn test_compose_lifecycle() {
+        let client = DockerClient::connect().await.expect("Failed to connect to Docker");
+        let manager = ComposeManager::new(client);
+
+        let project_name = format!("roci-lifecycle-{}", std::process::id());
+
+        let compose_yml = r#"
+services:
+  app:
+    image: alpine:latest
+    command: ["sleep", "infinity"]
+"#;
+
+        // Deploy
+        let deploy = manager.deploy(compose_yml, &project_name).await;
+        assert!(deploy.is_ok(), "Deploy failed: {:?}", deploy);
+
+        // Stop
+        let stop = manager.stop(&project_name).await;
+        assert!(stop.is_ok(), "Stop failed: {:?}", stop);
+
+        // Start
+        let start = manager.start(&project_name).await;
+        assert!(start.is_ok(), "Start failed: {:?}", start);
+
+        // Restart
+        let restart = manager.restart(&project_name).await;
+        assert!(restart.is_ok(), "Restart failed: {:?}", restart);
+
+        // Down (cleanup)
+        let down = manager.down(&project_name).await;
+        assert!(down.is_ok(), "Down failed: {:?}", down);
+
+        println!("Lifecycle test completed!");
     }
 }

@@ -13,7 +13,7 @@ pub mod types;
 
 pub use cli::{Cli, Command};
 pub use config::{AgentConfig, BootstrapConfig, ServerConfig};
-pub use docker::{ComposeResult, DockerClient, DockerVersion};
+pub use docker::{ComposeManager, ComposeResult, DockerClient, DockerVersion};
 pub use error::{Result, RociError};
 pub use security::VolumeValidator;
 pub use types::{

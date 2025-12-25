@@ -36,6 +36,19 @@ pub enum RociError {
     #[error("Container not found: {0}")]
     ContainerNotFound(String),
 
+    /// Docker compose command failed
+    #[error("Docker compose command failed: {stderr}")]
+    ComposeError {
+        /// Standard output from the command
+        stdout: String,
+        /// Standard error from the command
+        stderr: String,
+    },
+
+    /// Docker compose is not available
+    #[error("Docker compose is not available")]
+    ComposeNotFound,
+
     /// General errors
     #[error("{0}")]
     Other(String),
