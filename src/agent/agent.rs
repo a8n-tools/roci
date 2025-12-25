@@ -14,7 +14,7 @@ use crate::docker::DockerClient;
 use crate::error::RociError;
 use crate::security::VolumeValidator;
 
-use super::connection::ServerConnection;
+use super::connection::{RegistrationResponse, ServerConnection};
 use super::discovery::{ContainerDiscovery, DiscoveryResult};
 use super::executor::CommandExecutor;
 
@@ -146,34 +146,32 @@ impl Agent {
             self.config.totp.clone(),
         );
 
+        // Set volume base for registration
+        connection.set_volume_base(self.config.volume_base.to_string_lossy().to_string());
+
         // Create command executor
         let executor = CommandExecutor::new(
             self.docker.clone(),
             self.volume_validator.clone(),
         );
 
-        // Connect to the server
-        match connection.connect().await {
-            Ok(_) => {
-                info!("Connected to server");
-            }
-            Err(e) => {
-                error!("Failed to connect to server: {}", e);
-                return Err(e);
-            }
-        }
+        // Connect to the server (with automatic retry)
+        connection.connect().await?;
+        info!("Connected to server");
 
         // Send initial registration with discovery data
-        connection.register(&discovery_result).await?;
+        match connection.register(&discovery_result).await? {
+            RegistrationResponse::Approved { agent_id } => {
+                info!("Agent approved with ID: {}", agent_id);
+            }
+            RegistrationResponse::Pending => {
+                self.set_state(AgentState::PendingApproval).await;
+                warn!("Agent is pending approval. Waiting for server approval...");
 
-        // Check if we need approval
-        if connection.is_pending_approval() {
-            self.set_state(AgentState::PendingApproval).await;
-            warn!("Agent is pending approval. Waiting for server approval...");
-
-            // Wait for approval
-            connection.wait_for_approval().await?;
-            info!("Agent has been approved");
+                // Wait for approval
+                let agent_id = connection.wait_for_approval().await?;
+                info!("Agent approved with ID: {}", agent_id);
+            }
         }
 
         self.set_state(AgentState::Running).await;
@@ -210,26 +208,25 @@ impl Agent {
                 // Incoming commands
                 command = connection.recv_command() => {
                     match command {
-                        Ok(Some(cmd)) => {
-                            debug!("Received command: {:?}", cmd);
+                        Ok(Some((command_id, cmd))) => {
+                            debug!("Received command {}: {:?}", command_id, cmd);
                             let result = executor.execute(cmd).await;
-                            if let Err(e) = connection.send_result(result).await {
+                            if let Err(e) = connection.send_result(command_id, result).await {
                                 warn!("Failed to send command result: {}", e);
                             }
                         }
                         Ok(None) => {
-                            // Connection closed
-                            warn!("Server closed connection");
+                            // No command received (timeout), continue
+                        }
+                        Err(e) => {
+                            error!("Error receiving command: {}", e);
+                            // Try to reconnect
                             self.set_state(AgentState::Reconnecting).await;
                             if let Err(e) = connection.reconnect().await {
                                 error!("Failed to reconnect: {}", e);
                                 break;
                             }
                             self.set_state(AgentState::Running).await;
-                        }
-                        Err(e) => {
-                            error!("Error receiving command: {}", e);
-                            break;
                         }
                     }
                 }

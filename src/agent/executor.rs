@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 
+use serde::{Deserialize, Serialize};
 use tracing::{debug, error, info};
 
 use crate::docker::DockerClient;
@@ -11,7 +12,8 @@ use crate::error::RociError;
 use crate::security::VolumeValidator;
 
 /// Command types that can be executed by the agent.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "command_type", rename_all = "snake_case")]
 pub enum AgentCommand {
     /// Deploy a compose project.
     Deploy {

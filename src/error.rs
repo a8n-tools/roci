@@ -57,6 +57,14 @@ pub enum RociError {
     #[error("Connection error: {0}")]
     Connection(String),
 
+    /// Registration rejected by server
+    #[error("Registration rejected: {0}")]
+    RegistrationRejected(String),
+
+    /// Unexpected message received
+    #[error("Unexpected message received")]
+    UnexpectedMessage,
+
     /// Validation errors
     #[error("Validation error: {0}")]
     Validation(String),
