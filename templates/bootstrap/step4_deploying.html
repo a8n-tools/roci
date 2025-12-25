@@ -1,0 +1,59 @@
+{% extends "bootstrap/base.html" %}
+
+{% block title %}ROCI Setup - Deploying{% endblock %}
+
+{% block progress %}
+<div class="progress-bar">
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Server</div>
+    </div>
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Admin</div>
+    </div>
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Security</div>
+    </div>
+    <div class="progress-step active">
+        <div class="step-number">4</div>
+        <div class="step-label">Deploy</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">5</div>
+        <div class="step-label">Complete</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Deploying ROCI Stack</h1>
+<p class="subtitle">Please wait while we set up your infrastructure...</p>
+
+<div style="text-align: center; padding: 3rem 0;">
+    <div class="spinner" style="width: 60px; height: 60px; border-width: 4px; margin: 0 auto;"></div>
+    <p style="margin-top: 2rem; color: var(--gray-600); font-size: 1.125rem;" id="status">{{ status }}</p>
+
+    <div style="max-width: 400px; margin: 2rem auto;">
+        <div style="background: var(--gray-200); border-radius: 9999px; height: 8px; overflow: hidden;">
+            <div style="background: var(--primary); height: 100%; width: {{ progress }}%; transition: width 0.5s ease;"></div>
+        </div>
+        <p style="margin-top: 0.5rem; color: var(--gray-500); font-size: 0.875rem;">{{ progress }}% complete</p>
+    </div>
+</div>
+
+<div class="info-box">
+    <h3>What's being deployed:</h3>
+    <ul style="margin-left: 1.5rem; color: var(--gray-600);">
+        <li>PostgreSQL 17 (database)</li>
+        <li>Redis (caching)</li>
+        <li>Infisical (secrets management)</li>
+        <li>ROCI Server (container orchestration)</li>
+    </ul>
+</div>
+
+<p style="text-align: center; color: var(--gray-500); font-size: 0.875rem; margin-top: 2rem;">
+    This may take a few minutes while Docker images are pulled and services start up.
+</p>
+{% endblock %}

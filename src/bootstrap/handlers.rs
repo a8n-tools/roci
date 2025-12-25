@@ -349,6 +349,25 @@ struct Step4Template {
     error: Option<String>,
 }
 
+/// Template for showing deployment progress (used with SSE/HTMX)
+#[derive(Template)]
+#[template(path = "bootstrap/step4_deploying.html")]
+#[allow(dead_code)]
+struct Step4DeployingTemplate {
+    version: &'static str,
+    status: String,
+    progress: u8,
+}
+
+#[derive(Template)]
+#[template(path = "bootstrap/step4_error.html")]
+struct Step4ErrorTemplate {
+    version: &'static str,
+    domain: String,
+    username: String,
+    error: String,
+}
+
 /// Handle GET /step/4 - Deploy confirmation page
 pub async fn step4(state: web::Data<SharedWizardState>) -> HttpResponse {
     let wizard = state.read().await;
@@ -357,6 +376,13 @@ pub async fn step4(state: web::Data<SharedWizardState>) -> HttpResponse {
     if !wizard.step3_complete() {
         return HttpResponse::SeeOther()
             .insert_header(("Location", "/step/3"))
+            .finish();
+    }
+
+    // If already deployed, go to step 5
+    if wizard.step4_complete() {
+        return HttpResponse::SeeOther()
+            .insert_header(("Location", "/step/5"))
             .finish();
     }
 
@@ -374,22 +400,61 @@ pub async fn step4(state: web::Data<SharedWizardState>) -> HttpResponse {
 
 /// Handle POST /step/4 - Execute deployment
 pub async fn step4_submit(state: web::Data<SharedWizardState>) -> HttpResponse {
-    // Generate placeholder credentials
-    // In a real implementation, we'd actually deploy the stack
-    let client_id = generate_client_id();
-    let client_secret = generate_client_secret();
+    use super::deploy::{deploy_stack, DeployConfig};
 
-    {
-        let mut wizard = state.write().await;
-        wizard.infisical_client_id = Some(client_id);
-        wizard.infisical_client_secret = Some(client_secret);
-        wizard.deployed = true;
+    // Get wizard state
+    let (domain, admin_username, admin_password, totp_secret) = {
+        let wizard = state.read().await;
+        (
+            wizard.domain.clone().unwrap_or_default(),
+            wizard.admin_username.clone().unwrap_or_default(),
+            wizard.admin_password.clone().unwrap_or_default(),
+            wizard.totp_secret.clone().unwrap_or_default(),
+        )
+    };
+
+    // Create deploy config
+    let config = DeployConfig {
+        domain: domain.clone(),
+        admin_username: admin_username.clone(),
+        admin_password,
+        totp_secret,
+    };
+
+    // Attempt deployment
+    match deploy_stack(config).await {
+        Ok(result) => {
+            // Store credentials in wizard state
+            {
+                let mut wizard = state.write().await;
+                wizard.infisical_client_id = Some(result.infisical_client_id);
+                wizard.infisical_client_secret = Some(result.infisical_client_secret);
+                wizard.deployed = true;
+            }
+
+            // Redirect to step 5
+            HttpResponse::SeeOther()
+                .insert_header(("Location", "/step/5"))
+                .finish()
+        }
+        Err(e) => {
+            // Deployment failed, show error
+            let template = Step4ErrorTemplate {
+                version: VERSION,
+                domain,
+                username: admin_username,
+                error: e.to_string(),
+            };
+            match template.render() {
+                Ok(body) => HttpResponse::InternalServerError()
+                    .content_type("text/html")
+                    .body(body),
+                Err(e) => {
+                    HttpResponse::InternalServerError().body(format!("Template error: {}", e))
+                }
+            }
+        }
     }
-
-    // Redirect to step 5
-    HttpResponse::SeeOther()
-        .insert_header(("Location", "/step/5"))
-        .finish()
 }
 
 // =============================================================================
@@ -535,26 +600,6 @@ fn validate_totp_code(secret: &str, code: &str) -> Result<bool, String> {
 
     // Check the current code with a tolerance of 1 step (allows for time drift)
     Ok(totp.check_current(code).unwrap_or(false))
-}
-
-/// Generate a client ID (placeholder implementation)
-fn generate_client_id() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    format!("roci-client-{:x}", timestamp % 0xFFFFFFFFFFFF)
-}
-
-/// Generate a client secret (placeholder implementation)
-fn generate_client_secret() -> String {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    format!("roci-secret-{:x}{:x}", timestamp % 0xFFFFFFFFFFFF, (timestamp >> 48) % 0xFFFFFFFF)
 }
 
 #[cfg(test)]

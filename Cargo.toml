@@ -41,5 +41,9 @@ askama_actix = "0.14"
 # TOTP (2FA)
 totp-rs = { version = "5", features = ["qr", "gen_secret"] }
 
+# Cryptographic utilities
+rand = "0.8"
+base64 = "0.22"
+
 [dev-dependencies]
 tempfile = "3"

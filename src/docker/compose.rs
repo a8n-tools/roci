@@ -42,6 +42,11 @@ impl ComposeManager {
         Self { docker_client }
     }
 
+    /// Get a reference to the underlying Docker client.
+    pub fn docker_client(&self) -> &DockerClient {
+        &self.docker_client
+    }
+
     /// Check if docker compose is available on this system.
     ///
     /// # Errors

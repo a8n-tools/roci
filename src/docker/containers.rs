@@ -76,16 +76,20 @@ impl DockerClient {
         Ok(result)
     }
 
-    /// Get a single container by ID.
+    /// Inspect a container and return the raw bollard response.
+    ///
+    /// This is useful for checking health status and other low-level details.
     ///
     /// # Errors
     ///
     /// Returns `ContainerNotFound` if the container does not exist.
-    pub async fn get_container(&self, id: &str) -> Result<Container, RociError> {
+    pub async fn inspect_container(
+        &self,
+        id: &str,
+    ) -> Result<bollard::models::ContainerInspectResponse, RociError> {
         let options = InspectContainerOptions { size: false };
 
-        let info = self
-            .inner
+        self.inner
             .inspect_container(id, Some(options))
             .await
             .map_err(|e| match e {
@@ -93,7 +97,16 @@ impl DockerClient {
                     status_code: 404, ..
                 } => RociError::ContainerNotFound(id.to_string()),
                 _ => RociError::Docker(format!("Failed to inspect container {}: {}", id, e)),
-            })?;
+            })
+    }
+
+    /// Get a single container by ID.
+    ///
+    /// # Errors
+    ///
+    /// Returns `ContainerNotFound` if the container does not exist.
+    pub async fn get_container(&self, id: &str) -> Result<Container, RociError> {
+        let info = self.inspect_container(id).await?;
 
         let container_id = info.id.clone().unwrap_or_else(|| id.to_string());
 

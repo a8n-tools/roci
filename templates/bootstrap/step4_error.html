@@ -1,0 +1,66 @@
+{% extends "bootstrap/base.html" %}
+
+{% block title %}ROCI Setup - Deployment Error{% endblock %}
+
+{% block progress %}
+<div class="progress-bar">
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Server</div>
+    </div>
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Admin</div>
+    </div>
+    <div class="progress-step completed">
+        <div class="step-number">&#10003;</div>
+        <div class="step-label">Security</div>
+    </div>
+    <div class="progress-step active">
+        <div class="step-number">4</div>
+        <div class="step-label">Deploy</div>
+    </div>
+    <div class="progress-step">
+        <div class="step-number">5</div>
+        <div class="step-label">Complete</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="text-align: center; margin-bottom: 1.5rem;">
+    <div style="font-size: 4rem; color: var(--danger);">&#10007;</div>
+</div>
+
+<h1 style="text-align: center; color: var(--danger);">Deployment Failed</h1>
+<p class="subtitle" style="text-align: center;">An error occurred while deploying the ROCI stack.</p>
+
+<div class="error" style="margin: 2rem 0;">
+    <strong>Error:</strong> {{ error }}
+</div>
+
+<div class="info-box">
+    <h3>Configuration Summary:</h3>
+    <ul style="margin-left: 1.5rem; color: var(--gray-600);">
+        <li><strong>Server:</strong> {{ domain }}</li>
+        <li><strong>Admin:</strong> {{ username }}</li>
+    </ul>
+</div>
+
+<div class="info-box" style="background: #fef3c7; border-color: #fcd34d;">
+    <h3 style="color: #92400e;">Troubleshooting Steps:</h3>
+    <ol style="margin-left: 1.5rem; color: #92400e;">
+        <li>Ensure Docker is running and accessible</li>
+        <li>Check that you have internet connectivity to pull images</li>
+        <li>Verify no other services are using ports 8080 or 8443</li>
+        <li>Check available disk space for Docker volumes</li>
+    </ol>
+</div>
+
+<form method="POST" action="/step/4">
+    <div class="btn-group" style="justify-content: center;">
+        <a href="/step/4" class="btn btn-secondary">Back</a>
+        <button type="submit" class="btn btn-primary">Retry Deployment</button>
+    </div>
+</form>
+{% endblock %}
