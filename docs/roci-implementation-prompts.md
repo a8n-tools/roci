@@ -318,7 +318,7 @@ SymlinkEscape(String),
 ### Step 1.4: Docker Client Wrapper
 
 ````text
-Building on the previous steps, create a wrapper around the bollard crate for Docker API interactions.
+````Building on the previous steps, create a wrapper around the bollard crate for Docker API interactions.
 
 **Context:** ROCI needs to interact with Docker to list containers, manage compose stacks, and handle secrets.
 
@@ -398,7 +398,7 @@ impl DockerClient {
   - Connects to Docker
   - Lists containers
   - Verifies the response structure
-````
+````````
 
 ---
 

@@ -28,6 +28,14 @@ pub enum RociError {
     #[error("Path '{0}' contains a symlink that escapes the allowed base")]
     SymlinkEscape(String),
 
+    /// Docker API errors
+    #[error("Docker error: {0}")]
+    Docker(String),
+
+    /// Container not found
+    #[error("Container not found: {0}")]
+    ContainerNotFound(String),
+
     /// General errors
     #[error("{0}")]
     Other(String),

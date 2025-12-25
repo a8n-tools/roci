@@ -6,12 +6,14 @@
 
 pub mod cli;
 pub mod config;
+pub mod docker;
 pub mod error;
 pub mod security;
 pub mod types;
 
 pub use cli::{Cli, Command};
 pub use config::{AgentConfig, BootstrapConfig, ServerConfig};
+pub use docker::{ComposeResult, DockerClient, DockerVersion};
 pub use error::{Result, RociError};
 pub use security::VolumeValidator;
 pub use types::{
