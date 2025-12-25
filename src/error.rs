@@ -53,6 +53,14 @@ pub enum RociError {
     #[error("Database error: {0}")]
     Database(String),
 
+    /// Connection errors
+    #[error("Connection error: {0}")]
+    Connection(String),
+
+    /// Validation errors
+    #[error("Validation error: {0}")]
+    Validation(String),
+
     /// General errors
     #[error("{0}")]
     Other(String),

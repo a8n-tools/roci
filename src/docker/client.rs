@@ -77,6 +77,13 @@ impl DockerClient {
         Ok(())
     }
 
+    /// Get access to the inner bollard Docker client.
+    ///
+    /// This is useful for operations not wrapped by DockerClient.
+    pub fn inner(&self) -> &Docker {
+        &self.inner
+    }
+
     /// Get Docker version information.
     ///
     /// # Errors

@@ -1,8 +1,8 @@
 use clap::Parser;
-use tracing::info;
+use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
-use roci::{bootstrap, server, BootstrapConfig, Cli, Command, ServerConfig};
+use roci::{bootstrap, server, Agent, AgentConfig, BootstrapConfig, Cli, Command, ServerConfig};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -37,10 +37,21 @@ async fn main() -> anyhow::Result<()> {
                 "Starting agent mode connecting to {} with volume base {:?}",
                 server, volume_base
             );
-            if totp.is_some() {
-                info!("TOTP code provided for registration");
+
+            let config = AgentConfig {
+                server_url: server,
+                volume_base,
+                totp,
+            };
+
+            let agent = Agent::new(config).await?;
+
+            // Run the agent
+            if let Err(e) = agent.run().await {
+                error!("Agent error: {}", e);
+                agent.shutdown().await;
+                return Err(e.into());
             }
-            // TODO: Implement agent mode
         }
     }
 
