@@ -3,8 +3,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use sqlx::PgPool;
 use tokio::sync::{mpsc, RwLock};
 
+use crate::db::{AgentRepository, SessionRepository};
 use crate::docker::DockerClient;
 use crate::error::RociError;
 use crate::types::{Agent, AgentId, ServerMessage};
@@ -24,6 +26,12 @@ pub struct ConnectedAgent {
 pub struct AppState {
     /// Docker client for container operations
     pub docker: DockerClient,
+    /// Database connection pool
+    pub db_pool: PgPool,
+    /// Agent repository for database operations
+    pub agent_repo: AgentRepository,
+    /// Session repository for database operations
+    pub session_repo: SessionRepository,
     /// Connected agents indexed by their ID
     pub agents: RwLock<HashMap<AgentId, ConnectedAgent>>,
     /// Server start time
@@ -33,23 +41,39 @@ pub struct AppState {
 impl AppState {
     /// Create new application state.
     ///
-    /// Connects to Docker and initializes all state.
-    pub async fn new() -> Result<Self, RociError> {
+    /// Connects to Docker and database, runs migrations, and initializes all state.
+    pub async fn new(database_url: &str) -> Result<Self, RociError> {
         let docker = DockerClient::connect().await?;
+        let db_pool = crate::db::connect(database_url).await?;
+
+        // Run migrations on startup
+        crate::db::run_migrations(&db_pool).await?;
+
+        let agent_repo = AgentRepository::new(db_pool.clone());
+        let session_repo = SessionRepository::new(db_pool.clone());
 
         Ok(Self {
             docker,
+            db_pool,
+            agent_repo,
+            session_repo,
             agents: RwLock::new(HashMap::new()),
             started_at: std::time::Instant::now(),
         })
     }
 
-    /// Create application state with a custom Docker client.
+    /// Create application state with a custom Docker client and database pool.
     ///
-    /// Useful for testing or custom Docker socket paths.
-    pub fn with_docker(docker: DockerClient) -> Self {
+    /// Useful for testing or custom configurations.
+    pub fn with_docker_and_pool(docker: DockerClient, db_pool: PgPool) -> Self {
+        let agent_repo = AgentRepository::new(db_pool.clone());
+        let session_repo = SessionRepository::new(db_pool.clone());
+
         Self {
             docker,
+            db_pool,
+            agent_repo,
+            session_repo,
             agents: RwLock::new(HashMap::new()),
             started_at: std::time::Instant::now(),
         }
@@ -93,8 +117,8 @@ impl AppState {
 pub type SharedAppState = Arc<AppState>;
 
 /// Create a new shared application state.
-pub async fn new_shared_state() -> Result<SharedAppState, RociError> {
-    Ok(Arc::new(AppState::new().await?))
+pub async fn new_shared_state(database_url: &str) -> Result<SharedAppState, RociError> {
+    Ok(Arc::new(AppState::new(database_url).await?))
 }
 
 #[cfg(test)]

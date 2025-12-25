@@ -49,6 +49,10 @@ pub enum RociError {
     #[error("Docker compose is not available")]
     ComposeNotFound,
 
+    /// Database errors
+    #[error("Database error: {0}")]
+    Database(String),
+
     /// General errors
     #[error("{0}")]
     Other(String),

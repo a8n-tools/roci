@@ -7,6 +7,7 @@
 pub mod bootstrap;
 pub mod cli;
 pub mod config;
+pub mod db;
 pub mod docker;
 pub mod error;
 pub mod security;
@@ -15,6 +16,7 @@ pub mod types;
 
 pub use cli::{Cli, Command};
 pub use config::{AgentConfig, BootstrapConfig, ServerConfig};
+pub use db::{AgentRepository, SessionRepository};
 pub use docker::{ComposeManager, ComposeResult, DockerClient, DockerVersion};
 pub use error::{Result, RociError};
 pub use security::VolumeValidator;

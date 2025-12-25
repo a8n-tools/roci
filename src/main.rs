@@ -24,8 +24,8 @@ async fn main() -> anyhow::Result<()> {
             let config = BootstrapConfig { port };
             bootstrap::run_bootstrap(config).await?;
         }
-        Command::Server { port } => {
-            let config = ServerConfig { port };
+        Command::Server { port, database_url } => {
+            let config = ServerConfig::new(port, database_url);
             server::run_server(config).await?;
         }
         Command::Agent {

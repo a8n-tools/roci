@@ -18,11 +18,23 @@ impl Default for BootstrapConfig {
 pub struct ServerConfig {
     /// Port to run the server on
     pub port: u16,
+    /// Database URL for PostgreSQL connection
+    pub database_url: String,
 }
 
 impl Default for ServerConfig {
     fn default() -> Self {
-        Self { port: 8080 }
+        Self {
+            port: 8080,
+            database_url: "postgres://roci:roci@localhost:5432/roci".to_string(),
+        }
+    }
+}
+
+impl ServerConfig {
+    /// Create a new ServerConfig with the specified values.
+    pub fn new(port: u16, database_url: String) -> Self {
+        Self { port, database_url }
     }
 }
 

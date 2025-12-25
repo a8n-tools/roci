@@ -7,7 +7,7 @@ license = "MIT"
 
 [dependencies]
 # CLI
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 
 # Async runtime
 tokio = { version = "1", features = ["full"] }
@@ -44,6 +44,10 @@ totp-rs = { version = "5", features = ["qr", "gen_secret"] }
 # Cryptographic utilities
 rand = "0.8"
 base64 = "0.22"
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio", "postgres", "chrono", "uuid"] }
+uuid = { version = "1", features = ["v4", "serde"] }
 
 [dev-dependencies]
 tempfile = "3"

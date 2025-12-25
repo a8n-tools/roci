@@ -24,10 +24,10 @@ use super::web as web_handlers;
 pub async fn run_server(config: ServerConfig) -> Result<(), RociError> {
     info!("Initializing ROCI server...");
 
-    // Initialize application state
-    let state = match AppState::new().await {
+    // Initialize application state with database connection
+    let state = match AppState::new(&config.database_url).await {
         Ok(state) => {
-            info!("Connected to Docker");
+            info!("Connected to Docker and database");
             web::Data::new(state)
         }
         Err(e) => {
@@ -77,7 +77,8 @@ mod tests {
 
     #[test]
     fn test_server_config() {
-        let config = ServerConfig { port: 8080 };
+        let config = ServerConfig::default();
         assert_eq!(config.port, 8080);
+        assert!(config.database_url.contains("postgres://"));
     }
 }

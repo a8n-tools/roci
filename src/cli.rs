@@ -36,6 +36,10 @@ pub enum Command {
         /// Port to run the server on
         #[arg(short, long, default_value = "8080")]
         port: u16,
+
+        /// PostgreSQL database URL
+        #[arg(long, env = "DATABASE_URL", default_value = "postgres://roci:roci@localhost:5432/roci")]
+        database_url: String,
     },
 
     /// Run the ROCI agent on a Docker host
@@ -69,7 +73,7 @@ impl Command {
     /// Convert the server command to a ServerConfig
     pub fn into_server_config(self) -> Option<ServerConfig> {
         match self {
-            Command::Server { port } => Some(ServerConfig { port }),
+            Command::Server { port, database_url } => Some(ServerConfig::new(port, database_url)),
             _ => None,
         }
     }

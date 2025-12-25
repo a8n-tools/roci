@@ -32,6 +32,29 @@ pub enum AgentStatus {
     Disconnected,
 }
 
+impl AgentStatus {
+    /// Get the string representation for database storage.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            AgentStatus::Pending => "pending",
+            AgentStatus::Approved => "approved",
+            AgentStatus::Rejected => "rejected",
+            AgentStatus::Disconnected => "disconnected",
+        }
+    }
+
+    /// Parse from a database string.
+    pub fn from_str(s: &str) -> Option<Self> {
+        match s {
+            "pending" => Some(AgentStatus::Pending),
+            "approved" => Some(AgentStatus::Approved),
+            "rejected" => Some(AgentStatus::Rejected),
+            "disconnected" => Some(AgentStatus::Disconnected),
+            _ => None,
+        }
+    }
+}
+
 /// An agent (Docker host) in the ROCI system
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Agent {
