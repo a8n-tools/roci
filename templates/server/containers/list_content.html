@@ -1,0 +1,81 @@
+{% if containers.is_empty() %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state-icon">🐳</div>
+        <h3 class="empty-state-title">No containers found</h3>
+        <p class="empty-state-text">Containers will appear here once agents report their status.</p>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">All Containers ({{ container_count }})</h2>
+    </div>
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Image</th>
+                    <th>Status</th>
+                    <th>Agent</th>
+                    <th>Project</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in containers %}
+                <tr>
+                    <td style="font-weight: 500;">{{ item.container.name }}</td>
+                    <td><code>{{ item.container.image }}</code></td>
+                    <td>
+                        {% match item.container.state %}
+                        {% when ContainerState::Running %}
+                        <span class="badge badge-success">
+                            <span class="status-dot"></span>
+                            Running
+                        </span>
+                        {% when ContainerState::Stopped %}
+                        <span class="badge badge-secondary">
+                            <span class="status-dot"></span>
+                            Stopped
+                        </span>
+                        {% when ContainerState::Restarting %}
+                        <span class="badge badge-danger">
+                            <span class="status-dot"></span>
+                            Restarting
+                        </span>
+                        {% when ContainerState::Exited with { code } %}
+                        <span class="badge badge-warning">
+                            <span class="status-dot"></span>
+                            Exited ({{ code }})
+                        </span>
+                        {% when ContainerState::Paused %}
+                        <span class="badge badge-info">
+                            <span class="status-dot"></span>
+                            Paused
+                        </span>
+                        {% when ContainerState::Dead %}
+                        <span class="badge badge-danger">
+                            <span class="status-dot"></span>
+                            Dead
+                        </span>
+                        {% endmatch %}
+                    </td>
+                    <td>
+                        <a href="/agents/{{ item.agent_id }}">{{ item.agent_hostname }}</a>
+                    </td>
+                    <td>
+                        {% match item.container.compose_project %}
+                        {% when Some with (project) %}
+                        <code>{{ project }}</code>
+                        {% when None %}
+                        <span class="text-muted">-</span>
+                        {% endmatch %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}

@@ -1,6 +1,6 @@
 //! Dashboard and main web UI handlers.
 
-use actix_web::{web, HttpResponse};
+use actix_web::{web, HttpRequest, HttpResponse};
 use askama::Template;
 use std::collections::HashSet;
 use uuid::Uuid;
@@ -52,6 +52,20 @@ struct DashboardTemplate {
     recent_apps: Vec<AppView>,
 }
 
+/// Dashboard partial template for HTMX requests.
+#[derive(Template)]
+#[template(path = "server/dashboard_content.html")]
+struct DashboardPartialTemplate {
+    version: &'static str,
+    pending_count: usize,
+    agent_count: usize,
+    app_count: usize,
+    docker_connected: bool,
+    uptime: String,
+    recent_agents: Vec<AgentView>,
+    recent_apps: Vec<AppView>,
+}
+
 /// Login page template context.
 #[derive(Template)]
 #[template(path = "server/login.html")]
@@ -61,7 +75,10 @@ struct LoginTemplate {
 }
 
 /// GET / - Dashboard page
-pub async fn index(state: web::Data<AppState>) -> HttpResponse {
+pub async fn index(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
+    // Check if this is an HTMX request
+    let is_htmx = req.headers().get("HX-Request").is_some();
+
     // Get connected agent IDs
     let connected_ids: HashSet<String> = state
         .agents
@@ -127,21 +144,40 @@ pub async fn index(state: web::Data<AppState>) -> HttpResponse {
     let uptime = format_uptime(uptime_secs);
     let docker_connected = state.docker.ping().await.is_ok();
 
-    let template = DashboardTemplate {
-        version: VERSION,
-        active_page: "dashboard",
-        pending_count,
-        agent_count,
-        app_count,
-        docker_connected,
-        uptime,
-        recent_agents,
-        recent_apps,
-    };
+    // Return partial template for HTMX requests, full template otherwise
+    if is_htmx {
+        let template = DashboardPartialTemplate {
+            version: VERSION,
+            pending_count,
+            agent_count,
+            app_count,
+            docker_connected,
+            uptime,
+            recent_agents,
+            recent_apps,
+        };
 
-    match template.render() {
-        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
-        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
+    } else {
+        let template = DashboardTemplate {
+            version: VERSION,
+            active_page: "dashboard",
+            pending_count,
+            agent_count,
+            app_count,
+            docker_connected,
+            uptime,
+            recent_agents,
+            recent_apps,
+        };
+
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
     }
 }
 

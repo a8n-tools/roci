@@ -1,6 +1,6 @@
 //! Agent web UI handlers.
 
-use actix_web::{web, HttpResponse};
+use actix_web::{web, HttpRequest, HttpResponse};
 use askama::Template;
 use std::collections::HashSet;
 use uuid::Uuid;
@@ -20,6 +20,13 @@ struct AgentListTemplate {
     version: &'static str,
     active_page: &'static str,
     pending_count: usize,
+    agents: Vec<AgentView>,
+}
+
+/// Agent list partial template for HTMX requests.
+#[derive(Template)]
+#[template(path = "server/agents/list_content.html")]
+struct AgentListPartialTemplate {
     agents: Vec<AgentView>,
 }
 
@@ -44,6 +51,13 @@ struct PendingAgentsTemplate {
     pending_agents: Vec<AgentView>,
 }
 
+/// Pending agents partial template for HTMX requests.
+#[derive(Template)]
+#[template(path = "server/agents/pending_content.html")]
+struct PendingAgentsPartialTemplate {
+    pending_agents: Vec<AgentView>,
+}
+
 /// Agent card partial for HTMX updates.
 #[derive(Template)]
 #[template(path = "server/components/agent_card.html")]
@@ -52,7 +66,9 @@ struct AgentCardTemplate {
 }
 
 /// GET /agents - List all agents
-pub async fn list(state: web::Data<AppState>) -> HttpResponse {
+pub async fn list(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
+    let is_htmx = req.headers().get("HX-Request").is_some();
+
     let connected_ids: HashSet<String> = state
         .agents
         .read()
@@ -81,21 +97,32 @@ pub async fn list(state: web::Data<AppState>) -> HttpResponse {
         })
         .collect();
 
-    let template = AgentListTemplate {
-        version: VERSION,
-        active_page: "agents",
-        pending_count,
-        agents,
-    };
+    if is_htmx {
+        let template = AgentListPartialTemplate { agents };
 
-    match template.render() {
-        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
-        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
+    } else {
+        let template = AgentListTemplate {
+            version: VERSION,
+            active_page: "agents",
+            pending_count,
+            agents,
+        };
+
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
     }
 }
 
 /// GET /agents/pending - List pending agents
-pub async fn pending(state: web::Data<AppState>) -> HttpResponse {
+pub async fn pending(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
+    let is_htmx = req.headers().get("HX-Request").is_some();
+
     let db_agents = state
         .agent_repo
         .list_by_status(AgentStatus::Pending)
@@ -118,16 +145,25 @@ pub async fn pending(state: web::Data<AppState>) -> HttpResponse {
         })
         .collect();
 
-    let template = PendingAgentsTemplate {
-        version: VERSION,
-        active_page: "agents",
-        pending_count,
-        pending_agents,
-    };
+    if is_htmx {
+        let template = PendingAgentsPartialTemplate { pending_agents };
 
-    match template.render() {
-        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
-        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
+    } else {
+        let template = PendingAgentsTemplate {
+            version: VERSION,
+            active_page: "agents",
+            pending_count,
+            pending_agents,
+        };
+
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
     }
 }
 

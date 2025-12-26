@@ -93,7 +93,7 @@ impl EmbeddedAgent {
 
         let volume_validator = VolumeValidator::new(&config.volume_base)?;
         let discovery = ContainerDiscovery::new(docker.clone());
-        let executor = CommandExecutor::new(docker, volume_validator.clone());
+        let executor = CommandExecutor::new(docker, volume_validator);
 
         info!(
             "Embedded agent initialized with volume base {:?}",

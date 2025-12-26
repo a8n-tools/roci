@@ -1,0 +1,81 @@
+{% if agents.is_empty() %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-state-icon">🖥️</div>
+        <h3 class="empty-state-title">No agents connected</h3>
+        <p class="empty-state-text">
+            Run <code>roci agent --server &lt;this-server&gt;</code> on a host to connect an agent.
+        </p>
+    </div>
+</div>
+{% else %}
+<div class="agent-grid">
+    {% for agent in agents %}
+    <div class="agent-card" id="agent-{{ agent.id }}">
+        <div class="agent-card-header">
+            <div class="agent-info">
+                <span class="agent-icon">🖥️</span>
+                <div>
+                    <h3 class="agent-hostname">{{ agent.hostname }}</h3>
+                    <span class="agent-ip">{{ agent.ip_address }}</span>
+                </div>
+            </div>
+            {% if agent.status == "approved" %}
+                {% if agent.connected %}
+                <span class="status-indicator success">
+                    <span class="status-dot"></span>
+                    Connected
+                </span>
+                {% else %}
+                <span class="status-indicator warning">
+                    <span class="status-dot"></span>
+                    Offline
+                </span>
+                {% endif %}
+            {% else if agent.status == "pending" %}
+            <span class="status-indicator warning">
+                <span class="status-dot"></span>
+                Pending
+            </span>
+            {% else if agent.status == "rejected" %}
+            <span class="status-indicator danger">
+                <span class="status-dot"></span>
+                Rejected
+            </span>
+            {% endif %}
+        </div>
+        <div class="agent-card-body">
+            <div class="agent-detail">
+                <span class="detail-label">Volume Base</span>
+                <span class="detail-value">{{ agent.volume_base }}</span>
+            </div>
+            {% match agent.last_seen %}
+            {% when Some with (seen) %}
+            <div class="agent-detail">
+                <span class="detail-label">Last Seen</span>
+                <span class="detail-value">{{ seen }}</span>
+            </div>
+            {% when None %}
+            {% endmatch %}
+        </div>
+        <div class="agent-card-actions">
+            <a href="/agents/{{ agent.id }}" class="btn btn-secondary btn-sm">View Details</a>
+            {% if agent.status == "pending" %}
+            <button class="btn btn-primary btn-sm"
+                    hx-post="/agents/{{ agent.id }}/approve"
+                    hx-target="#agent-{{ agent.id }}"
+                    hx-swap="outerHTML">
+                Approve
+            </button>
+            <button class="btn btn-danger btn-sm"
+                    hx-post="/agents/{{ agent.id }}/reject"
+                    hx-target="#agent-{{ agent.id }}"
+                    hx-swap="outerHTML">
+                Reject
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

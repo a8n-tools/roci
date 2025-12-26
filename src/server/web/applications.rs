@@ -53,6 +53,13 @@ struct ApplicationListTemplate {
     applications: Vec<AppView>,
 }
 
+/// Application list partial template for HTMX requests.
+#[derive(Template)]
+#[template(path = "server/applications/list_content.html")]
+struct ApplicationListPartialTemplate {
+    applications: Vec<AppView>,
+}
+
 /// Application detail template.
 #[derive(Template)]
 #[template(path = "server/applications/detail.html")]
@@ -105,7 +112,9 @@ pub struct UpdateAppForm {
 }
 
 /// GET /applications - List all applications
-pub async fn list(state: web::Data<AppState>) -> HttpResponse {
+pub async fn list(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
+    let is_htmx = req.headers().get("HX-Request").is_some();
+
     let db_apps = state.app_repo.list().await.unwrap_or_default();
 
     // Get agent names
@@ -132,22 +141,31 @@ pub async fn list(state: web::Data<AppState>) -> HttpResponse {
         })
         .collect();
 
-    let pending_count = state
-        .agent_repo
-        .count_by_status(AgentStatus::Pending)
-        .await
-        .unwrap_or(0) as usize;
+    if is_htmx {
+        let template = ApplicationListPartialTemplate { applications };
 
-    let template = ApplicationListTemplate {
-        version: VERSION,
-        active_page: "applications",
-        pending_count,
-        applications,
-    };
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
+    } else {
+        let pending_count = state
+            .agent_repo
+            .count_by_status(AgentStatus::Pending)
+            .await
+            .unwrap_or(0) as usize;
 
-    match template.render() {
-        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
-        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        let template = ApplicationListTemplate {
+            version: VERSION,
+            active_page: "applications",
+            pending_count,
+            applications,
+        };
+
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
     }
 }
 

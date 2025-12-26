@@ -1,6 +1,6 @@
 //! Container web UI handlers.
 
-use actix_web::{web, HttpResponse};
+use actix_web::{web, HttpRequest, HttpResponse};
 use askama::Template;
 use uuid::Uuid;
 
@@ -29,6 +29,14 @@ struct ContainerListTemplate {
     container_count: usize,
 }
 
+/// Container list partial template for HTMX requests.
+#[derive(Template)]
+#[template(path = "server/containers/list_content.html")]
+struct ContainerListPartialTemplate {
+    containers: Vec<ContainerWithAgent>,
+    container_count: usize,
+}
+
 /// Container import template.
 #[derive(Template)]
 #[template(path = "server/containers/import.html")]
@@ -40,29 +48,43 @@ struct ContainerImportTemplate {
 }
 
 /// GET /containers - List all containers
-pub async fn list(state: web::Data<AppState>) -> HttpResponse {
+pub async fn list(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
+    let is_htmx = req.headers().get("HX-Request").is_some();
+
     // Collect containers from all connected agents
     // TODO: This should come from agent heartbeat data stored in state
     let containers: Vec<ContainerWithAgent> = Vec::new();
     let container_count = containers.len();
 
-    let pending_count = state
-        .agent_repo
-        .count_by_status(AgentStatus::Pending)
-        .await
-        .unwrap_or(0) as usize;
+    if is_htmx {
+        let template = ContainerListPartialTemplate {
+            containers,
+            container_count,
+        };
 
-    let template = ContainerListTemplate {
-        version: VERSION,
-        active_page: "containers",
-        pending_count,
-        containers,
-        container_count,
-    };
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
+    } else {
+        let pending_count = state
+            .agent_repo
+            .count_by_status(AgentStatus::Pending)
+            .await
+            .unwrap_or(0) as usize;
 
-    match template.render() {
-        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
-        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        let template = ContainerListTemplate {
+            version: VERSION,
+            active_page: "containers",
+            pending_count,
+            containers,
+            container_count,
+        };
+
+        match template.render() {
+            Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+            Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+        }
     }
 }
 

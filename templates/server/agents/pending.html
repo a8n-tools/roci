@@ -38,50 +38,7 @@
 </div>
 
 <div id="pending-agents" class="agent-grid">
-    {% for agent in pending_agents %}
-    <div class="agent-card" id="agent-{{ agent.id }}">
-        <div class="agent-card-header">
-            <div class="agent-info">
-                <span class="agent-icon">🖥️</span>
-                <div>
-                    <h3 class="agent-hostname">{{ agent.hostname }}</h3>
-                    <span class="agent-ip">{{ agent.ip_address }}</span>
-                </div>
-            </div>
-            <span class="status-indicator warning">
-                <span class="status-dot"></span>
-                Pending
-            </span>
-        </div>
-        <div class="agent-card-body">
-            <div class="agent-detail">
-                <span class="detail-label">Volume Base</span>
-                <span class="detail-value">{{ agent.volume_base }}</span>
-            </div>
-            <div class="agent-detail">
-                <span class="detail-label">Registered</span>
-                <span class="detail-value">{{ agent.created_at }}</span>
-            </div>
-        </div>
-        <div class="agent-card-actions">
-            <a href="/agents/{{ agent.id }}" class="btn btn-secondary btn-sm">View Details</a>
-            <button class="btn btn-primary btn-sm"
-                    hx-post="/agents/{{ agent.id }}/approve"
-                    hx-target="#agent-{{ agent.id }}"
-                    hx-swap="outerHTML">
-                <span class="htmx-indicator spinner"></span>
-                Approve
-            </button>
-            <button class="btn btn-danger btn-sm"
-                    hx-post="/agents/{{ agent.id }}/reject"
-                    hx-target="#agent-{{ agent.id }}"
-                    hx-swap="outerHTML">
-                <span class="htmx-indicator spinner"></span>
-                Reject
-            </button>
-        </div>
-    </div>
-    {% endfor %}
+{% include "server/agents/pending_content.html" %}
 </div>
 {% endif %}
 
