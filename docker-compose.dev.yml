@@ -1,0 +1,85 @@
+version: "3.8"
+
+# Development environment for ROCI
+# Usage: docker compose -f docker-compose.dev.yml up
+
+services:
+  # PostgreSQL database for ROCI server
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: roci_dev
+      POSTGRES_USER: roci
+      POSTGRES_PASSWORD: devpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U roci -d roci_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ROCI Server
+  roci-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["server", "--port", "8080", "--database-url", "postgres://roci:devpassword@postgres:5432/roci_dev"]
+    environment:
+      DATABASE_URL: postgres://roci:devpassword@postgres:5432/roci_dev
+      RUST_LOG: debug,roci=trace
+    ports:
+      - "8080:8080"
+    volumes:
+      # Mount Docker socket for container management
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ROCI Agent (for testing agent functionality)
+  roci-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["agent", "--server-url", "ws://roci-server:8080/ws/agent", "--volume-base", "/data"]
+    environment:
+      RUST_LOG: debug,roci=trace
+    volumes:
+      # Mount Docker socket for container management
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Volume base for agent-managed containers
+      - agent_data:/data
+    depends_on:
+      - roci-server
+    restart: unless-stopped
+    profiles:
+      - with-agent
+
+  # ROCI Bootstrap wizard (for initial setup testing)
+  roci-bootstrap:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["bootstrap", "--port", "8888"]
+    environment:
+      RUST_LOG: debug,roci=trace
+    ports:
+      - "8888:8888"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    profiles:
+      - bootstrap
+
+volumes:
+  postgres_dev:
+    name: roci_postgres_dev
+  agent_data:
+    name: roci_agent_data
+
+networks:
+  default:
+    name: roci_dev_network
