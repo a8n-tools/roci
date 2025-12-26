@@ -67,6 +67,7 @@ pub use docker::{ComposeManager, ComposeResult, DockerClient, DockerVersion};
 pub use error::{Result, RociError};
 pub use infisical::{ApplicationDefinition, InfisicalClient, Secret, UserInfo};
 pub use security::VolumeValidator;
+pub use server::{EmbeddedAgent, EmbeddedAgentConfig};
 pub use templates::{
     NickelRenderer, TemplateCache, TemplateConfig, TemplateInfo, TemplateParser, TemplateRepository,
 };

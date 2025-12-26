@@ -44,6 +44,17 @@ pub enum Command {
             default_value = "postgres://roci:roci@localhost:5432/roci"
         )]
         database_url: String,
+
+        /// Enable embedded agent for managing containers on localhost.
+        /// This eliminates the need for a separate agent installation when
+        /// the server should manage containers on the same host.
+        #[arg(long, default_value = "false")]
+        embedded_agent: bool,
+
+        /// Base path for volume mounts when using embedded agent.
+        /// Only used when --embedded-agent is enabled.
+        #[arg(long, default_value = "/opt/roci/data")]
+        volume_base: PathBuf,
     },
 
     /// Run the ROCI agent on a Docker host
@@ -77,7 +88,18 @@ impl Command {
     /// Convert the server command to a ServerConfig
     pub fn into_server_config(self) -> Option<ServerConfig> {
         match self {
-            Command::Server { port, database_url } => Some(ServerConfig::new(port, database_url)),
+            Command::Server {
+                port,
+                database_url,
+                embedded_agent,
+                volume_base,
+            } => {
+                let mut config = ServerConfig::new(port, database_url);
+                if embedded_agent {
+                    config = config.with_embedded_agent(volume_base);
+                }
+                Some(config)
+            }
             _ => None,
         }
     }

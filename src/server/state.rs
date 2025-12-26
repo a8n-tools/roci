@@ -11,6 +11,7 @@ use crate::docker::DockerClient;
 use crate::error::RociError;
 use crate::types::{Agent, AgentId, ServerMessage};
 
+use super::embedded_agent::{EmbeddedAgent, EmbeddedAgentConfig};
 use super::policies::PolicyEvaluator;
 
 /// A connected agent with its communication channel.
@@ -42,6 +43,8 @@ pub struct AppState {
     pub policy_evaluator: PolicyEvaluator,
     /// Connected agents indexed by their ID
     pub agents: RwLock<HashMap<AgentId, ConnectedAgent>>,
+    /// Embedded agent for localhost container management (optional)
+    pub embedded_agent: Option<EmbeddedAgent>,
     /// Server start time
     pub started_at: std::time::Instant,
 }
@@ -51,6 +54,18 @@ impl AppState {
     ///
     /// Connects to Docker and database, runs migrations, and initializes all state.
     pub async fn new(database_url: &str) -> Result<Self, RociError> {
+        Self::with_embedded_agent(database_url, None).await
+    }
+
+    /// Create new application state with an optional embedded agent.
+    ///
+    /// Connects to Docker and database, runs migrations, and initializes all state.
+    /// If `embedded_agent_config` is provided, an embedded agent will be initialized
+    /// to handle container operations on localhost.
+    pub async fn with_embedded_agent(
+        database_url: &str,
+        embedded_agent_config: Option<EmbeddedAgentConfig>,
+    ) -> Result<Self, RociError> {
         let docker = DockerClient::connect().await?;
         let db_pool = crate::db::connect(database_url).await?;
 
@@ -66,6 +81,13 @@ impl AppState {
         let policies = policy_repo.list_enabled().await.unwrap_or_default();
         let policy_evaluator = PolicyEvaluator::with_policies(policies, None);
 
+        // Initialize embedded agent if configured
+        let embedded_agent = if let Some(config) = embedded_agent_config {
+            Some(EmbeddedAgent::new(docker.clone(), config).await?)
+        } else {
+            None
+        };
+
         Ok(Self {
             docker,
             db_pool,
@@ -75,6 +97,7 @@ impl AppState {
             session_repo,
             policy_evaluator,
             agents: RwLock::new(HashMap::new()),
+            embedded_agent,
             started_at: std::time::Instant::now(),
         })
     }
@@ -98,6 +121,7 @@ impl AppState {
             session_repo,
             policy_evaluator,
             agents: RwLock::new(HashMap::new()),
+            embedded_agent: None,
             started_at: std::time::Instant::now(),
         }
     }
@@ -140,6 +164,21 @@ impl AppState {
         if let Some(agent) = self.agents.write().await.get_mut(id) {
             agent.last_heartbeat = std::time::Instant::now();
         }
+    }
+
+    /// Check if an embedded agent is configured.
+    pub fn has_embedded_agent(&self) -> bool {
+        self.embedded_agent.is_some()
+    }
+
+    /// Get a reference to the embedded agent if configured.
+    pub fn embedded_agent(&self) -> Option<&EmbeddedAgent> {
+        self.embedded_agent.as_ref()
+    }
+
+    /// Check if an agent ID refers to the embedded agent.
+    pub fn is_embedded_agent(&self, id: &AgentId) -> bool {
+        id.0 == "embedded" && self.embedded_agent.is_some()
     }
 }
 

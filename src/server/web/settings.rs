@@ -1,11 +1,18 @@
 //! Settings web UI handlers.
 
-use actix_web::{web, HttpResponse};
+use actix_web::{http::header, web, HttpResponse};
 use askama::Template;
 use uuid::Uuid;
 
 use crate::server::state::AppState;
 use crate::types::{AgentStatus, PolicyAction, PolicyMatchType};
+
+/// GET /settings - Redirect to policies page
+pub async fn index() -> HttpResponse {
+    HttpResponse::Found()
+        .insert_header((header::LOCATION, "/settings/policies"))
+        .finish()
+}
 
 /// Version string for templates
 const VERSION: &str = env!("CARGO_PKG_VERSION");

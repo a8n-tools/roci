@@ -20,6 +20,10 @@ pub struct ServerConfig {
     pub port: u16,
     /// Database URL for PostgreSQL connection
     pub database_url: String,
+    /// Enable embedded agent for managing containers on localhost
+    pub embedded_agent: bool,
+    /// Volume base path for embedded agent (only used if embedded_agent is true)
+    pub volume_base: Option<PathBuf>,
 }
 
 impl Default for ServerConfig {
@@ -27,6 +31,8 @@ impl Default for ServerConfig {
         Self {
             port: 8080,
             database_url: "postgres://roci:roci@localhost:5432/roci".to_string(),
+            embedded_agent: false,
+            volume_base: None,
         }
     }
 }
@@ -34,7 +40,19 @@ impl Default for ServerConfig {
 impl ServerConfig {
     /// Create a new ServerConfig with the specified values.
     pub fn new(port: u16, database_url: String) -> Self {
-        Self { port, database_url }
+        Self {
+            port,
+            database_url,
+            embedded_agent: false,
+            volume_base: None,
+        }
+    }
+
+    /// Enable the embedded agent with the given volume base path.
+    pub fn with_embedded_agent(mut self, volume_base: PathBuf) -> Self {
+        self.embedded_agent = true;
+        self.volume_base = Some(volume_base);
+        self
     }
 }
 

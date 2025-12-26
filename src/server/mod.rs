@@ -7,10 +7,12 @@
 //! - Authentication and session management
 //! - Certificate Authority for agent mTLS
 //! - Deployment orchestration for "Save and Deploy" flows
+//! - Embedded agent for managing containers on localhost
 
 pub mod api;
 pub mod ca;
 pub mod deploy;
+pub mod embedded_agent;
 pub mod middleware;
 pub mod policies;
 #[allow(clippy::module_inception)]
@@ -24,5 +26,6 @@ pub use deploy::{
     DeployRequest, DeployResult, DeploymentOrchestrator, DeploymentProgress, DeploymentStatus,
     ImageRef, OrchestratorConfig, ValidationOptions,
 };
+pub use embedded_agent::{EmbeddedAgent, EmbeddedAgentConfig};
 pub use server::run_server;
 pub use state::AppState;

@@ -78,6 +78,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 web::post().to(containers::import_submit),
             )
             // Settings
+            .route("/settings", web::get().to(settings::index))
             .route("/settings/policies", web::get().to(settings::policies)),
     );
 }
