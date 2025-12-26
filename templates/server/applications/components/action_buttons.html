@@ -1,0 +1,61 @@
+<div class="action-buttons" id="app-actions-{{ application.id }}">
+    {% if application.status == "stopped" or application.status == "error" %}
+    <button class="btn btn-success"
+            hx-post="/applications/{{ application.id }}/start"
+            hx-target="#app-actions-{{ application.id }}"
+            hx-swap="outerHTML">
+        <span class="htmx-indicator spinner"></span>
+        Start
+    </button>
+    {% endif %}
+
+    {% if application.status == "running" %}
+    <button class="btn btn-secondary"
+            hx-post="/applications/{{ application.id }}/stop"
+            hx-target="#app-actions-{{ application.id }}"
+            hx-swap="outerHTML">
+        <span class="htmx-indicator spinner"></span>
+        Stop
+    </button>
+    <button class="btn btn-info"
+            hx-post="/applications/{{ application.id }}/restart"
+            hx-target="#app-actions-{{ application.id }}"
+            hx-swap="outerHTML">
+        <span class="htmx-indicator spinner"></span>
+        Restart
+    </button>
+    {% endif %}
+
+    {% if application.status != "deploying" %}
+    <button class="btn btn-danger"
+            hx-get="/applications/{{ application.id }}/delete-confirm"
+            hx-target="#modal-container"
+            hx-swap="innerHTML">
+        Delete
+    </button>
+    {% endif %}
+
+    {% if application.status == "deploying" %}
+    <button class="btn btn-secondary" disabled>
+        <span class="spinner"></span>
+        Deploying...
+    </button>
+    {% endif %}
+</div>
+
+<style>
+.action-buttons {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.btn-info {
+    background: var(--info);
+    color: white;
+}
+
+.btn-info:hover:not(:disabled) {
+    background: #2563eb;
+}
+</style>

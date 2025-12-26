@@ -23,6 +23,13 @@ pub struct AgentOption {
     pub selected: bool,
 }
 
+/// Template info for template selector.
+#[derive(Debug, Clone)]
+pub struct TemplateInfo {
+    pub name: String,
+    pub version: String,
+}
+
 /// Application detail view with additional fields.
 #[derive(Debug, Clone)]
 pub struct ApplicationDetailView {
@@ -66,6 +73,7 @@ struct NewApplicationTemplate {
     active_page: &'static str,
     pending_count: usize,
     agents: Vec<AgentOption>,
+    templates: Vec<TemplateInfo>,
 }
 
 /// Edit application template.
@@ -184,11 +192,15 @@ pub async fn new_form(req: HttpRequest, state: web::Data<AppState>) -> HttpRespo
         .await
         .unwrap_or(0) as usize;
 
+    // Empty templates list initially - user can add via template selector
+    let templates: Vec<TemplateInfo> = Vec::new();
+
     let template = NewApplicationTemplate {
         version: VERSION,
         active_page: "applications",
         pending_count,
         agents,
+        templates,
     };
 
     match template.render() {
@@ -444,6 +456,190 @@ pub async fn delete_htmx(path: web::Path<Uuid>, state: web::Data<AppState>) -> H
     }
 
     HttpResponse::Ok().body("")
+}
+
+/// POST /applications/{id}/restart - Restart application (HTMX)
+pub async fn restart_htmx(path: web::Path<Uuid>, state: web::Data<AppState>) -> HttpResponse {
+    let id = path.into_inner();
+
+    // First stop the application
+    if let Err(e) = state
+        .app_repo
+        .update_status(id, ApplicationStatus::Deploying)
+        .await
+    {
+        return HttpResponse::InternalServerError().body(format!("Failed to restart: {}", e));
+    }
+
+    // TODO: Actually send restart command to agent
+    // For now, just mark as running after a brief "deploying" state
+    let _ = state
+        .app_repo
+        .update_status(id, ApplicationStatus::Running)
+        .await;
+
+    HttpResponse::Ok().body("")
+}
+
+/// GET /applications/{id}/delete-confirm - Delete confirmation modal (HTMX)
+pub async fn delete_confirm(path: web::Path<Uuid>, state: web::Data<AppState>) -> HttpResponse {
+    let id = path.into_inner();
+
+    let db_app = match state.app_repo.find_by_id(id).await {
+        Ok(Some(app)) => app,
+        Ok(None) => {
+            return HttpResponse::NotFound().body("Application not found");
+        }
+        Err(e) => {
+            return HttpResponse::InternalServerError().body(format!("Database error: {}", e));
+        }
+    };
+
+    let application = DeleteConfirmView {
+        id: db_app.id,
+        name: db_app.name,
+    };
+
+    let template = DeleteConfirmTemplate { application };
+
+    match template.render() {
+        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+    }
+}
+
+/// GET /applications/{id}/status - Get application status (HTMX polling)
+pub async fn status(path: web::Path<Uuid>, state: web::Data<AppState>) -> HttpResponse {
+    let id = path.into_inner();
+
+    let db_app = match state.app_repo.find_by_id(id).await {
+        Ok(Some(app)) => app,
+        Ok(None) => {
+            return HttpResponse::NotFound().body("Application not found");
+        }
+        Err(e) => {
+            return HttpResponse::InternalServerError().body(format!("Database error: {}", e));
+        }
+    };
+
+    let template = StatusTemplate {
+        status: db_app.status.clone(),
+        is_deploying: db_app.status == "deploying",
+    };
+
+    match template.render() {
+        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+    }
+}
+
+/// GET /applications/template-selector - Template selector component (HTMX)
+pub async fn template_selector(_state: web::Data<AppState>) -> HttpResponse {
+    // TODO: Get available templates from template cache when it's added to AppState
+    // For now, return a placeholder list of common templates
+    let templates = vec![
+        TemplateInfo {
+            name: "nginx".to_string(),
+            version: "1.25".to_string(),
+        },
+        TemplateInfo {
+            name: "postgres".to_string(),
+            version: "16".to_string(),
+        },
+        TemplateInfo {
+            name: "redis".to_string(),
+            version: "7.2".to_string(),
+        },
+    ];
+
+    let template = TemplateSelectorTemplate { templates };
+
+    match template.render() {
+        Ok(body) => HttpResponse::Ok().content_type("text/html").body(body),
+        Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
+    }
+}
+
+/// View data for delete confirmation.
+#[derive(Debug, Clone)]
+pub struct DeleteConfirmView {
+    pub id: Uuid,
+    pub name: String,
+}
+
+/// Delete confirmation modal template.
+#[derive(Template)]
+#[template(path = "server/applications/delete_confirm.html")]
+struct DeleteConfirmTemplate {
+    application: DeleteConfirmView,
+}
+
+/// Status polling template.
+#[derive(Template)]
+#[template(source = r#"
+{% if status == "running" %}
+<span class="status-indicator success">
+    <span class="status-dot"></span>
+    Running
+</span>
+{% else if status == "stopped" %}
+<span class="status-indicator" style="background: var(--gray-200); color: var(--gray-700);">
+    <span class="status-dot"></span>
+    Stopped
+</span>
+{% else if status == "deploying" %}
+<span class="status-indicator info"
+      hx-get=""
+      hx-trigger="every 2s"
+      hx-swap="outerHTML">
+    <span class="spinner" style="width: 12px; height: 12px;"></span>
+    Deploying...
+</span>
+<div class="progress-bar" style="margin-top: 0.5rem; height: 4px; background: var(--gray-200); border-radius: 2px; overflow: hidden;">
+    <div style="width: 50%; height: 100%; background: var(--primary); animation: pulse 1.5s infinite;"></div>
+</div>
+{% else if status == "error" %}
+<span class="status-indicator danger">
+    <span class="status-dot"></span>
+    Error
+</span>
+{% else %}
+<span class="status-indicator" style="background: var(--gray-200); color: var(--gray-700);">
+    <span class="status-dot"></span>
+    {{ status }}
+</span>
+{% endif %}
+"#, ext = "html")]
+struct StatusTemplate {
+    status: String,
+    #[allow(dead_code)]
+    is_deploying: bool,
+}
+
+/// Template selector component template.
+#[derive(Template)]
+#[template(source = r#"
+{% for template in templates %}
+<div class="template-item" data-template="{{ template.name }}">
+    <div class="template-info">
+        <span class="template-icon">&#x1F4E6;</span>
+        <div class="template-details">
+            <span class="template-name">{{ template.name }}</span>
+            <span class="template-version">v{{ template.version }}</span>
+        </div>
+    </div>
+    <input type="hidden" name="templates[]" value="{{ template.name }}:{{ template.version }}">
+    <button type="button" class="btn btn-outline btn-sm" onclick="removeTemplate(this)">Remove</button>
+</div>
+{% endfor %}
+{% if templates.is_empty() %}
+<div class="empty-state" style="padding: 1rem;">
+    <p class="text-muted">No templates available. Add templates to the repository first.</p>
+</div>
+{% endif %}
+"#, ext = "html")]
+struct TemplateSelectorTemplate {
+    templates: Vec<TemplateInfo>,
 }
 
 #[cfg(test)]

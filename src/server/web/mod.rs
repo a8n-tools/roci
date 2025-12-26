@@ -31,6 +31,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             // Applications
             .route("/applications", web::get().to(applications::list))
             .route("/applications/new", web::get().to(applications::new_form))
+            .route("/applications/template-selector", web::get().to(applications::template_selector))
             .route("/applications", web::post().to(applications::create))
             .route("/applications/{id}", web::get().to(applications::detail))
             .route("/applications/{id}/edit", web::get().to(applications::edit_form))
@@ -38,6 +39,9 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
             .route("/applications/{id}/deploy", web::post().to(applications::deploy_htmx))
             .route("/applications/{id}/stop", web::post().to(applications::stop_htmx))
             .route("/applications/{id}/start", web::post().to(applications::start_htmx))
+            .route("/applications/{id}/restart", web::post().to(applications::restart_htmx))
+            .route("/applications/{id}/status", web::get().to(applications::status))
+            .route("/applications/{id}/delete-confirm", web::get().to(applications::delete_confirm))
             .route("/applications/{id}", web::delete().to(applications::delete_htmx))
             // Containers
             .route("/containers", web::get().to(containers::list))

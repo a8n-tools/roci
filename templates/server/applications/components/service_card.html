@@ -1,0 +1,115 @@
+<div class="service-card" id="service-{{ container.id }}">
+    <div class="service-header">
+        <div class="service-info">
+            <span class="service-icon">
+                {% if container.state == ContainerState::Running %}
+                <span style="color: var(--success);">&#x25cf;</span>
+                {% else %}
+                <span style="color: var(--gray-400);">&#x25cb;</span>
+                {% endif %}
+            </span>
+            <div class="service-details">
+                <span class="service-name">{{ container.name }}</span>
+                <span class="service-image"><code>{{ container.image }}</code></span>
+            </div>
+        </div>
+        <div class="service-status">
+            {% match container.state %}
+            {% when ContainerState::Running %}
+            <span class="badge badge-success">
+                <span class="status-dot"></span>
+                Running
+            </span>
+            {% when ContainerState::Stopped %}
+            <span class="badge badge-secondary">
+                <span class="status-dot"></span>
+                Stopped
+            </span>
+            {% when ContainerState::Restarting %}
+            <span class="badge badge-warning">
+                <span class="status-dot"></span>
+                Restarting
+            </span>
+            {% when ContainerState::Exited with { code } %}
+            <span class="badge badge-danger">
+                <span class="status-dot"></span>
+                Exited ({{ code }})
+            </span>
+            {% when ContainerState::Paused %}
+            <span class="badge badge-info">
+                <span class="status-dot"></span>
+                Paused
+            </span>
+            {% when ContainerState::Dead %}
+            <span class="badge badge-danger">
+                <span class="status-dot"></span>
+                Dead
+            </span>
+            {% endmatch %}
+        </div>
+    </div>
+    <div class="service-actions">
+        <button class="btn btn-outline btn-sm"
+                hx-get="/containers/{{ container.id }}/logs"
+                hx-target="#logs-panel"
+                hx-swap="innerHTML"
+                onclick="document.getElementById('logs-panel').classList.remove('hidden')">
+            View Logs
+        </button>
+        {% if container.state == ContainerState::Running %}
+        <button class="btn btn-secondary btn-sm"
+                hx-post="/containers/{{ container.id }}/restart"
+                hx-target="#service-{{ container.id }}"
+                hx-swap="outerHTML">
+            Restart
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+.service-card {
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.service-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.service-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.service-icon {
+    font-size: 1.25rem;
+}
+
+.service-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.service-name {
+    font-weight: 600;
+    color: var(--gray-900);
+}
+
+.service-image {
+    font-size: 0.8125rem;
+    color: var(--gray-500);
+}
+
+.service-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+</style>

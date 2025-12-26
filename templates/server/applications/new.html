@@ -2,6 +2,127 @@
 
 {% block title %}New Application - ROCI{% endblock %}
 
+{% block head %}
+<style>
+.template-selector {
+    margin-bottom: 1.5rem;
+}
+
+.template-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.template-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+
+.template-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.template-icon {
+    font-size: 1.5rem;
+}
+
+.template-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.template-name {
+    font-weight: 600;
+    color: var(--gray-900);
+}
+
+.template-version {
+    font-size: 0.8125rem;
+    color: var(--gray-500);
+}
+
+.variables-section,
+.secrets-section {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: var(--gray-50);
+    border-radius: 0.5rem;
+    border: 1px solid var(--gray-200);
+}
+
+.variables-section h4,
+.secrets-section h4 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--gray-700);
+    margin-bottom: 0.75rem;
+}
+
+.variable-row,
+.secret-row {
+    display: grid;
+    grid-template-columns: 1fr 2fr auto;
+    gap: 0.75rem;
+    align-items: start;
+    margin-bottom: 0.5rem;
+}
+
+.variable-row:last-child,
+.secret-row:last-child {
+    margin-bottom: 0;
+}
+
+.add-row-btn {
+    margin-top: 0.5rem;
+}
+
+.mode-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.mode-tab {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    background: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--gray-500);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.mode-tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+.mode-tab:hover:not(.active) {
+    color: var(--gray-700);
+}
+
+.mode-content {
+    display: none;
+}
+
+.mode-content.active {
+    display: block;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="page-header">
     <div>
@@ -14,26 +135,26 @@
 </div>
 
 <div class="card">
-    <form method="POST" action="/applications">
+    <form id="app-form" hx-post="/applications" hx-target="#result">
         <div class="form-group">
-            <label class="form-label" for="name">Application Name</label>
-            <input type="text" id="name" name="name" class="form-input" required
-                   placeholder="my-application"
-                   pattern="[a-z0-9][a-z0-9-]*[a-z0-9]"
-                   title="Lowercase letters, numbers, and hyphens only">
-            <p class="form-hint">A unique name for this application (lowercase, hyphens allowed)</p>
+            <label class="form-label" for="uri">Application URI</label>
+            <input type="text" id="uri" name="uri" class="form-input" required
+                   placeholder="https://blog.example.com"
+                   title="Full URL for this application">
+            <p class="form-hint">The unique URI identifier for this application (e.g., https://blog.example.com)</p>
         </div>
 
         <div class="form-group">
-            <label class="form-label" for="description">Description</label>
-            <input type="text" id="description" name="description" class="form-input"
-                   placeholder="A brief description of this application">
-            <p class="form-hint">Optional description to help identify this application</p>
+            <label class="form-label" for="name">Application Name</label>
+            <input type="text" id="name" name="name" class="form-input" required
+                   placeholder="My Blog"
+                   title="Human-readable name for this application">
+            <p class="form-hint">A human-readable name for this application</p>
         </div>
 
         <div class="form-group">
             <label class="form-label" for="agent_id">Target Agent</label>
-            <select id="agent_id" name="agent_id" class="form-select">
+            <select id="agent_id" name="agent_id" class="form-select" required>
                 <option value="">Select an agent...</option>
                 {% for agent in agents %}
                 <option value="{{ agent.id }}"{% if agent.selected %} selected{% endif %}>
@@ -44,26 +165,145 @@
             <p class="form-hint">The agent host where this application will run</p>
         </div>
 
-        <div class="form-group">
-            <label class="form-label" for="compose_yaml">Docker Compose Configuration</label>
-            <textarea id="compose_yaml" name="compose_yaml" class="form-textarea" required
-                      placeholder="version: '3.8'
-services:
+        <div class="mode-tabs">
+            <button type="button" class="mode-tab active" onclick="switchMode('template')">Use Template</button>
+            <button type="button" class="mode-tab" onclick="switchMode('compose')">Custom Compose</button>
+        </div>
+
+        <div id="template-mode" class="mode-content active">
+            <div id="image-templates" class="template-selector">
+                <div class="card-header" style="padding: 0; border: none; margin-bottom: 0.5rem;">
+                    <h3 style="font-size: 1rem; font-weight: 600;">Image Templates</h3>
+                    <button type="button" class="btn btn-outline btn-sm"
+                            hx-get="/applications/template-selector"
+                            hx-target="#template-list"
+                            hx-swap="beforeend">
+                        Add Template
+                    </button>
+                </div>
+                <p class="form-hint">Select image templates to use for this deployment</p>
+                <div id="template-list" class="template-list">
+                    {% for template in templates %}
+                    <div class="template-item" data-template="{{ template.name }}">
+                        <div class="template-info">
+                            <span class="template-icon">&#x1F4E6;</span>
+                            <div class="template-details">
+                                <span class="template-name">{{ template.name }}</span>
+                                <span class="template-version">{{ template.version }}</span>
+                            </div>
+                        </div>
+                        <input type="hidden" name="templates[]" value="{{ template.name }}:{{ template.version }}">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="removeTemplate(this)">Remove</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div id="variables" class="variables-section">
+                <h4>Variables</h4>
+                <p class="form-hint" style="margin-top: -0.5rem; margin-bottom: 0.75rem;">Configuration variables for the templates (non-secret values)</p>
+                <div id="variables-list">
+                    <div class="variable-row">
+                        <input type="text" name="var_keys[]" class="form-input" placeholder="HTTP_PORT">
+                        <input type="text" name="var_values[]" class="form-input" placeholder="8080">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="removeRow(this)">&#x2715;</button>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm add-row-btn" onclick="addVariable()">+ Add Variable</button>
+            </div>
+
+            <div id="secrets" class="secrets-section">
+                <h4>Secrets</h4>
+                <p class="form-hint" style="margin-top: -0.5rem; margin-bottom: 0.75rem;">Secret references for sensitive values stored in Infisical</p>
+                <div id="secrets-list">
+                    <div class="secret-row">
+                        <input type="text" name="secret_refs[]" class="form-input" placeholder="DB_PASSWORD">
+                        <span class="form-hint" style="margin: 0; align-self: center;">Will be fetched from Infisical</span>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="removeRow(this)">&#x2715;</button>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm add-row-btn" onclick="addSecret()">+ Add Secret Reference</button>
+            </div>
+        </div>
+
+        <div id="compose-mode" class="mode-content">
+            <div class="form-group">
+                <label class="form-label" for="compose_yaml">Docker Compose Configuration</label>
+                <textarea id="compose_yaml" name="compose_yaml" class="form-textarea"
+                          placeholder="services:
   web:
     image: nginx:latest
     ports:
       - '80:80'"></textarea>
-            <p class="form-hint">The Docker Compose YAML configuration for this application</p>
+                <p class="form-hint">The Docker Compose YAML configuration for this application</p>
+            </div>
         </div>
 
         <div class="form-actions">
             <a href="/applications" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn btn-primary">Create Application</button>
+            <button type="submit" name="action" value="save" class="btn btn-outline">Save Draft</button>
+            <button type="submit" name="action" value="deploy" class="btn btn-primary">Save and Deploy</button>
         </div>
     </form>
 </div>
 
+<div id="result"></div>
+
 <div class="footer">
     ROCI v{{ version }}
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchMode(mode) {
+    // Update tabs
+    document.querySelectorAll('.mode-tab').forEach(tab => tab.classList.remove('active'));
+    event.target.classList.add('active');
+
+    // Update content
+    document.querySelectorAll('.mode-content').forEach(content => content.classList.remove('active'));
+    document.getElementById(mode + '-mode').classList.add('active');
+
+    // Update required fields
+    const composeTextarea = document.getElementById('compose_yaml');
+    if (mode === 'compose') {
+        composeTextarea.required = true;
+    } else {
+        composeTextarea.required = false;
+    }
+}
+
+function addVariable() {
+    const list = document.getElementById('variables-list');
+    const row = document.createElement('div');
+    row.className = 'variable-row';
+    row.innerHTML = `
+        <input type="text" name="var_keys[]" class="form-input" placeholder="VARIABLE_NAME">
+        <input type="text" name="var_values[]" class="form-input" placeholder="value">
+        <button type="button" class="btn btn-outline btn-sm" onclick="removeRow(this)">&#x2715;</button>
+    `;
+    list.appendChild(row);
+}
+
+function addSecret() {
+    const list = document.getElementById('secrets-list');
+    const row = document.createElement('div');
+    row.className = 'secret-row';
+    row.innerHTML = `
+        <input type="text" name="secret_refs[]" class="form-input" placeholder="SECRET_NAME">
+        <span class="form-hint" style="margin: 0; align-self: center;">Will be fetched from Infisical</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="removeRow(this)">&#x2715;</button>
+    `;
+    list.appendChild(row);
+}
+
+function removeRow(btn) {
+    btn.parentElement.remove();
+}
+
+function removeTemplate(btn) {
+    btn.closest('.template-item').remove();
+}
+</script>
 {% endblock %}

@@ -1,0 +1,172 @@
+<div id="deploy-status" class="deploy-status-container">
+
+    {% if status == "pending" %}
+    <span class="status-indicator" style="background: var(--gray-200); color: var(--gray-700);">
+        <span class="status-dot"></span>
+        Pending
+    </span>
+
+    {% else if status == "deploying" %}
+    <div class="deploy-progress"
+         hx-get="/applications/{{ app_id }}/status"
+         hx-trigger="every 2s"
+         hx-swap="outerHTML">
+        <span class="status-indicator info">
+            <span class="spinner"></span>
+            Deploying...
+        </span>
+        {% match current_step %}
+        {% when Some with (step) %}
+        <div class="progress-steps">
+            <div class="progress-step {% if step_num >= 1 %}completed{% endif %}{% if step_num == 1 %} active{% endif %}">
+                <span class="step-icon">{% if step_num > 1 %}&#10003;{% else %}1{% endif %}</span>
+                <span class="step-label">Fetching templates</span>
+            </div>
+            <div class="progress-step {% if step_num >= 2 %}completed{% endif %}{% if step_num == 2 %} active{% endif %}">
+                <span class="step-icon">{% if step_num > 2 %}&#10003;{% else %}2{% endif %}</span>
+                <span class="step-label">Fetching secrets</span>
+            </div>
+            <div class="progress-step {% if step_num >= 3 %}completed{% endif %}{% if step_num == 3 %} active{% endif %}">
+                <span class="step-icon">{% if step_num > 3 %}&#10003;{% else %}3{% endif %}</span>
+                <span class="step-label">Rendering</span>
+            </div>
+            <div class="progress-step {% if step_num >= 4 %}completed{% endif %}{% if step_num == 4 %} active{% endif %}">
+                <span class="step-icon">{% if step_num > 4 %}&#10003;{% else %}4{% endif %}</span>
+                <span class="step-label">Validating</span>
+            </div>
+            <div class="progress-step {% if step_num >= 5 %}completed{% endif %}{% if step_num == 5 %} active{% endif %}">
+                <span class="step-icon">{% if step_num > 5 %}&#10003;{% else %}5{% endif %}</span>
+                <span class="step-label">Deploying</span>
+            </div>
+        </div>
+        {% when None %}
+        <div class="progress-bar-container">
+            <div class="progress-bar">
+                <div class="progress-bar-fill" style="width: 50%; animation: pulse 1.5s infinite;"></div>
+            </div>
+        </div>
+        {% endmatch %}
+    </div>
+
+    {% else if status == "running" %}
+    <span class="status-indicator success">
+        <span class="status-dot"></span>
+        Running
+    </span>
+
+    {% else if status == "stopped" %}
+    <span class="status-indicator" style="background: var(--gray-200); color: var(--gray-700);">
+        <span class="status-dot"></span>
+        Stopped
+    </span>
+
+    {% else if status == "error" %}
+    <div class="deploy-error">
+        <span class="status-indicator danger">
+            <span class="status-dot"></span>
+            Error
+        </span>
+        {% match error_message %}
+        {% when Some with (msg) %}
+        <p class="error-message">{{ msg }}</p>
+        {% when None %}
+        {% endmatch %}
+    </div>
+
+    {% endif %}
+</div>
+
+<style>
+.deploy-status-container {
+    margin-bottom: 1rem;
+}
+
+.deploy-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.progress-steps {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.progress-step {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    background: var(--gray-100);
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--gray-500);
+}
+
+.progress-step.completed {
+    background: var(--success-bg);
+    color: var(--success-text);
+}
+
+.progress-step.active {
+    background: var(--info-bg);
+    color: var(--info-text);
+}
+
+.step-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: currentColor;
+    color: white;
+    border-radius: 50%;
+    font-size: 0.6875rem;
+    font-weight: 600;
+}
+
+.progress-step.completed .step-icon,
+.progress-step.active .step-icon {
+    background: currentColor;
+}
+
+.progress-bar-container {
+    width: 100%;
+    max-width: 300px;
+}
+
+.progress-bar {
+    height: 6px;
+    background: var(--gray-200);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.deploy-error {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.error-message {
+    font-size: 0.875rem;
+    color: var(--danger-text);
+    background: var(--danger-bg);
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+</style>
