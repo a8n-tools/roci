@@ -132,7 +132,7 @@ pub struct ServerConnection {
     certificate: Option<AgentCertificate>,
     /// Credential manager for saving/loading credentials.
     credential_manager: CredentialManager,
-    /// WebSocket sender (wrapped in Arc<Mutex> for sharing).
+    /// WebSocket sender (wrapped in `Arc<Mutex>` for sharing).
     ws_sender: Option<Arc<Mutex<futures::stream::SplitSink<
         tokio_tungstenite::WebSocketStream<
             tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>

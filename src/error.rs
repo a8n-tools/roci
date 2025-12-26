@@ -1,6 +1,25 @@
+//! Error types for ROCI.
+//!
+//! This module defines the error types used throughout ROCI.
+//! All errors are wrapped in [`RociError`] which provides context
+//! about what went wrong.
+//!
+//! ## Usage
+//!
+//! ```rust,ignore
+//! use roci::{Result, RociError};
+//!
+//! fn validate_path(path: &str) -> Result<()> {
+//!     if path.contains("..") {
+//!         return Err(RociError::PathDenied(path.to_string()));
+//!     }
+//!     Ok(())
+//! }
+//! ```
+
 use thiserror::Error;
 
-/// Error types for the ROCI application
+/// Error types for the ROCI application.
 #[derive(Error, Debug)]
 pub enum RociError {
     /// Configuration-related errors

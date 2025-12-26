@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use super::agent::AgentId;
 use super::container::ContainerId;
 
-/// URI identifying an application (e.g., "https://blog.example.com")
+/// URI identifying an application (e.g., `https://blog.example.com`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ApplicationUri(pub String);
 
