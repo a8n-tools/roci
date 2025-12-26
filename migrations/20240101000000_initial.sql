@@ -26,7 +26,7 @@ CREATE TABLE approval_policies (
     name VARCHAR(255) NOT NULL,
     priority INT NOT NULL DEFAULT 0,
     match_type VARCHAR(50) NOT NULL,
-    match_value TEXT NOT NULL,
+    match_value TEXT NOT NULL DEFAULT '',
     action VARCHAR(50) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
