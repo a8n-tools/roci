@@ -11,6 +11,7 @@ pub mod config;
 pub mod db;
 pub mod docker;
 pub mod error;
+pub mod infisical;
 pub mod security;
 pub mod server;
 pub mod templates;
@@ -22,6 +23,7 @@ pub use config::{AgentConfig, BootstrapConfig, ServerConfig};
 pub use db::{AgentRepository, SessionRepository};
 pub use docker::{ComposeManager, ComposeResult, DockerClient, DockerVersion};
 pub use error::{Result, RociError};
+pub use infisical::{ApplicationDefinition, InfisicalClient, Secret, UserInfo};
 pub use security::VolumeValidator;
 pub use templates::{
     NickelRenderer, TemplateCache, TemplateConfig, TemplateInfo, TemplateParser, TemplateRepository,
