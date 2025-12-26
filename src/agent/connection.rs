@@ -13,12 +13,22 @@ use tokio_tungstenite::{connect_async, tungstenite::Message};
 use tracing::{debug, error, info, warn};
 
 use crate::error::RociError;
-use crate::security::{
-    generate_csr, AgentCertificate, CredentialManager, CsrResult,
-};
+use crate::security::{generate_csr, AgentCertificate, CredentialManager, CsrResult};
 
 use super::discovery::DiscoveryResult;
 use super::executor::{AgentCommand, CommandResult};
+
+/// Type alias for the WebSocket sender to reduce complexity.
+type WsSender = Arc<
+    Mutex<
+        futures::stream::SplitSink<
+            tokio_tungstenite::WebSocketStream<
+                tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
+            >,
+            Message,
+        >,
+    >,
+>;
 
 /// Messages sent from the agent to the server.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -133,12 +143,7 @@ pub struct ServerConnection {
     /// Credential manager for saving/loading credentials.
     credential_manager: CredentialManager,
     /// WebSocket sender (wrapped in `Arc<Mutex>` for sharing).
-    ws_sender: Option<Arc<Mutex<futures::stream::SplitSink<
-        tokio_tungstenite::WebSocketStream<
-            tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>
-        >,
-        Message
-    >>>>,
+    ws_sender: Option<WsSender>,
     /// Incoming message receiver.
     message_rx: Option<mpsc::Receiver<ServerMessage>>,
 }
@@ -201,7 +206,9 @@ impl ServerConnection {
 
         let ws_url = format!(
             "{}/ws/agent",
-            self.server_url.replace("http://", "ws://").replace("https://", "wss://")
+            self.server_url
+                .replace("http://", "ws://")
+                .replace("https://", "wss://")
         );
 
         info!("Connecting to {}", ws_url);
@@ -209,10 +216,7 @@ impl ServerConnection {
         loop {
             match connect_async(&ws_url).await {
                 Ok((ws_stream, response)) => {
-                    info!(
-                        "Connected to server (status: {})",
-                        response.status()
-                    );
+                    info!("Connected to server (status: {})", response.status());
 
                     // Split the stream
                     let (write, read) = ws_stream.split();
@@ -242,27 +246,25 @@ impl ServerConnection {
     async fn read_loop(
         mut read: futures::stream::SplitStream<
             tokio_tungstenite::WebSocketStream<
-                tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>
-            >
+                tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>,
+            >,
         >,
         tx: mpsc::Sender<ServerMessage>,
     ) {
         while let Some(msg_result) = read.next().await {
             match msg_result {
-                Ok(Message::Text(text)) => {
-                    match serde_json::from_str::<ServerMessage>(&text) {
-                        Ok(msg) => {
-                            debug!("Received server message: {:?}", msg);
-                            if tx.send(msg).await.is_err() {
-                                debug!("Message receiver dropped, stopping read loop");
-                                break;
-                            }
-                        }
-                        Err(e) => {
-                            warn!("Failed to parse server message: {} - {}", e, text);
+                Ok(Message::Text(text)) => match serde_json::from_str::<ServerMessage>(&text) {
+                    Ok(msg) => {
+                        debug!("Received server message: {:?}", msg);
+                        if tx.send(msg).await.is_err() {
+                            debug!("Message receiver dropped, stopping read loop");
+                            break;
                         }
                     }
-                }
+                    Err(e) => {
+                        warn!("Failed to parse server message: {} - {}", e, text);
+                    }
+                },
                 Ok(Message::Close(frame)) => {
                     info!("Server closed connection: {:?}", frame);
                     break;
@@ -287,16 +289,17 @@ impl ServerConnection {
 
     /// Send a message to the server.
     async fn send(&self, msg: AgentMessage) -> Result<(), RociError> {
-        let sender = self.ws_sender.as_ref().ok_or_else(|| {
-            RociError::Connection("Not connected".to_string())
-        })?;
+        let sender = self
+            .ws_sender
+            .as_ref()
+            .ok_or_else(|| RociError::Connection("Not connected".to_string()))?;
 
         let json = serde_json::to_string(&msg)
             .map_err(|e| RociError::Connection(format!("Failed to serialize message: {}", e)))?;
 
         let mut sender = sender.lock().await;
         sender
-            .send(Message::Text(json.into()))
+            .send(Message::Text(json))
             .await
             .map_err(|e| RociError::Connection(format!("Failed to send message: {}", e)))?;
 
@@ -313,7 +316,10 @@ impl ServerConnection {
     }
 
     /// Receive a message with timeout.
-    async fn recv_timeout(&mut self, timeout: Duration) -> Result<Option<ServerMessage>, RociError> {
+    async fn recv_timeout(
+        &mut self,
+        timeout: Duration,
+    ) -> Result<Option<ServerMessage>, RociError> {
         if let Some(ref mut rx) = self.message_rx {
             match tokio::time::timeout(timeout, rx.recv()).await {
                 Ok(msg) => Ok(msg),
@@ -349,7 +355,9 @@ impl ServerConnection {
 
             let ws_url = format!(
                 "{}/ws/agent",
-                self.server_url.replace("http://", "ws://").replace("https://", "wss://")
+                self.server_url
+                    .replace("http://", "ws://")
+                    .replace("https://", "wss://")
             );
 
             match connect_async(&ws_url).await {
@@ -380,7 +388,10 @@ impl ServerConnection {
     }
 
     /// Register with the server.
-    pub async fn register(&mut self, discovery: &DiscoveryResult) -> Result<RegistrationResponse, RociError> {
+    pub async fn register(
+        &mut self,
+        discovery: &DiscoveryResult,
+    ) -> Result<RegistrationResponse, RociError> {
         info!(
             "Registering with server ({} containers)",
             discovery.containers.len()
@@ -431,7 +442,11 @@ impl ServerConnection {
 
         // Wait for response
         match self.recv_timeout(Duration::from_secs(30)).await? {
-            Some(ServerMessage::RegistrationApproved { agent_id, certificate, ca_certificate }) => {
+            Some(ServerMessage::RegistrationApproved {
+                agent_id,
+                certificate,
+                ca_certificate,
+            }) => {
                 info!("Registration approved, agent_id: {}", agent_id);
                 self.agent_id = Some(agent_id.clone());
                 self.state = ConnectionState::Connected;
@@ -470,7 +485,11 @@ impl ServerConnection {
     }
 
     /// Save credentials received from the server.
-    fn save_credentials(&mut self, cert_pem: &str, ca_cert_pem: Option<&str>) -> Result<(), RociError> {
+    fn save_credentials(
+        &mut self,
+        cert_pem: &str,
+        ca_cert_pem: Option<&str>,
+    ) -> Result<(), RociError> {
         // We need the pending CSR to get the private key
         let csr_result = self.pending_csr.take().ok_or_else(|| {
             RociError::Certificate("No pending CSR - cannot save credentials".to_string())
@@ -479,7 +498,8 @@ impl ServerConnection {
         let key_pem = &csr_result.private_key_pem;
 
         // Save credentials to disk
-        self.credential_manager.save_credentials(key_pem, cert_pem)?;
+        self.credential_manager
+            .save_credentials(key_pem, cert_pem)?;
 
         // Save CA certificate if provided
         if let Some(ca_pem) = ca_cert_pem {
@@ -505,7 +525,11 @@ impl ServerConnection {
 
         loop {
             match self.recv().await {
-                Some(ServerMessage::AgentApproved { agent_id, certificate, ca_certificate }) => {
+                Some(ServerMessage::AgentApproved {
+                    agent_id,
+                    certificate,
+                    ca_certificate,
+                }) => {
                     info!("Agent approved with ID: {}", agent_id);
                     self.agent_id = Some(agent_id.clone());
                     self.state = ConnectionState::Connected;
@@ -524,13 +548,18 @@ impl ServerConnection {
                 }
                 Some(ServerMessage::Disconnect { reason }) => {
                     error!("Server disconnected: {}", reason);
-                    return Err(RociError::Connection(format!("Server disconnected: {}", reason)));
+                    return Err(RociError::Connection(format!(
+                        "Server disconnected: {}",
+                        reason
+                    )));
                 }
                 Some(other) => {
                     debug!("Ignoring message while waiting for approval: {:?}", other);
                 }
                 None => {
-                    return Err(RociError::Connection("Connection closed while waiting for approval".to_string()));
+                    return Err(RociError::Connection(
+                        "Connection closed while waiting for approval".to_string(),
+                    ));
                 }
             }
         }
@@ -563,16 +592,17 @@ impl ServerConnection {
     /// Receive a command from the server.
     pub async fn recv_command(&mut self) -> Result<Option<(String, AgentCommand)>, RociError> {
         match self.recv_timeout(Duration::from_secs(1)).await? {
-            Some(ServerMessage::Command { id, command }) => {
-                Ok(Some((id, command)))
-            }
+            Some(ServerMessage::Command { id, command }) => Ok(Some((id, command))),
             Some(ServerMessage::HeartbeatAck) => {
                 debug!("Received heartbeat ack");
                 Ok(None)
             }
             Some(ServerMessage::Disconnect { reason }) => {
                 warn!("Server requested disconnect: {}", reason);
-                Err(RociError::Connection(format!("Server disconnected: {}", reason)))
+                Err(RociError::Connection(format!(
+                    "Server disconnected: {}",
+                    reason
+                )))
             }
             Some(other) => {
                 debug!("Ignoring message: {:?}", other);
@@ -583,8 +613,15 @@ impl ServerConnection {
     }
 
     /// Send a command result back to the server.
-    pub async fn send_result(&self, command_id: String, result: CommandResult) -> Result<(), RociError> {
-        debug!("Sending command result for {}: {:?}", command_id, result.success);
+    pub async fn send_result(
+        &self,
+        command_id: String,
+        result: CommandResult,
+    ) -> Result<(), RociError> {
+        debug!(
+            "Sending command result for {}: {:?}",
+            command_id, result.success
+        );
 
         self.send(AgentMessage::CommandResult {
             command_id,
@@ -592,7 +629,8 @@ impl ServerConnection {
             message: result.message,
             stdout: result.stdout,
             stderr: result.stderr,
-        }).await
+        })
+        .await
     }
 }
 
@@ -652,7 +690,11 @@ mod tests {
         let msg: ServerMessage = serde_json::from_str(json).unwrap();
 
         match msg {
-            ServerMessage::RegistrationApproved { agent_id, certificate, ca_certificate } => {
+            ServerMessage::RegistrationApproved {
+                agent_id,
+                certificate,
+                ca_certificate,
+            } => {
                 assert_eq!(agent_id, "agent-123");
                 assert!(certificate.is_none());
                 assert!(ca_certificate.is_none());
@@ -668,7 +710,10 @@ mod tests {
             ip_address: "192.168.1.1".to_string(),
             volume_base: "/data".to_string(),
             totp: Some("123456".to_string()),
-            csr: Some("-----BEGIN CERTIFICATE REQUEST-----\ntest\n-----END CERTIFICATE REQUEST-----".to_string()),
+            csr: Some(
+                "-----BEGIN CERTIFICATE REQUEST-----\ntest\n-----END CERTIFICATE REQUEST-----"
+                    .to_string(),
+            ),
             containers: vec![],
         };
 

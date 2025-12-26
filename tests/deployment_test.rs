@@ -104,10 +104,16 @@ services:
 
     // 5. Initiate deployment
     let deploy_request = json!({});
-    let deploy_resp = client.post(&format!("/applications/{}/deploy", app_id), &deploy_request).await;
+    let deploy_resp = client
+        .post(&format!("/applications/{}/deploy", app_id), &deploy_request)
+        .await;
 
     // Deployment should be accepted (202) since agent is connected
-    assert_eq!(deploy_resp.status(), 202, "Expected 202 Accepted for deployment");
+    assert_eq!(
+        deploy_resp.status(),
+        202,
+        "Expected 202 Accepted for deployment"
+    );
 
     // 6. Verify deployment command was received by agent
     // We should receive a Deploy message on the WebSocket
@@ -121,7 +127,10 @@ services:
         let msg: Value = serde_json::from_str(&text).expect("Failed to parse deploy command");
         assert_eq!(msg["type"], "deploy", "Expected deploy command");
         assert_eq!(msg["app_id"], "nginx-test", "Expected correct app_id");
-        assert!(msg["compose_yml"].as_str().unwrap().contains("nginx"), "Expected compose yaml");
+        assert!(
+            msg["compose_yml"].as_str().unwrap().contains("nginx"),
+            "Expected compose yaml"
+        );
     } else {
         panic!("Expected text message");
     }
@@ -201,9 +210,15 @@ async fn test_deployment_to_disconnected_agent() {
 
     // Try to deploy - should fail because agent is disconnected
     let deploy_request = json!({});
-    let deploy_resp = client.post(&format!("/applications/{}/deploy", app_id), &deploy_request).await;
+    let deploy_resp = client
+        .post(&format!("/applications/{}/deploy", app_id), &deploy_request)
+        .await;
 
-    assert_eq!(deploy_resp.status(), 400, "Expected 400 for disconnected agent");
+    assert_eq!(
+        deploy_resp.status(),
+        400,
+        "Expected 400 for disconnected agent"
+    );
 
     let error_body: Value = deploy_resp.json().await.unwrap();
     assert!(
@@ -235,7 +250,9 @@ async fn test_deployment_without_agent() {
 
     // Try to deploy without specifying an agent
     let deploy_request = json!({});
-    let deploy_resp = client.post(&format!("/applications/{}/deploy", app_id), &deploy_request).await;
+    let deploy_resp = client
+        .post(&format!("/applications/{}/deploy", app_id), &deploy_request)
+        .await;
 
     assert_eq!(deploy_resp.status(), 400, "Expected 400 for missing agent");
 
@@ -269,7 +286,9 @@ async fn test_deployment_to_invalid_agent() {
     let deploy_request = json!({
         "agent_id": fake_agent_id.to_string()
     });
-    let deploy_resp = client.post(&format!("/applications/{}/deploy", app_id), &deploy_request).await;
+    let deploy_resp = client
+        .post(&format!("/applications/{}/deploy", app_id), &deploy_request)
+        .await;
 
     assert_eq!(deploy_resp.status(), 400, "Expected 400 for invalid agent");
 }
@@ -343,7 +362,9 @@ async fn test_application_stop() {
     let app_id = created["id"].as_str().unwrap();
 
     // Stop the application
-    let stop_resp = client.post(&format!("/applications/{}/stop", app_id), &json!({})).await;
+    let stop_resp = client
+        .post(&format!("/applications/{}/stop", app_id), &json!({}))
+        .await;
     assert_eq!(stop_resp.status(), 200, "Expected 200 OK for stop");
 
     // Verify we receive a stop command on WebSocket
@@ -427,7 +448,9 @@ async fn test_application_start() {
     let app_id = created["id"].as_str().unwrap();
 
     // Start the application
-    let start_resp = client.post(&format!("/applications/{}/start", app_id), &json!({})).await;
+    let start_resp = client
+        .post(&format!("/applications/{}/start", app_id), &json!({}))
+        .await;
     assert_eq!(start_resp.status(), 200, "Expected 200 OK for start");
 
     // Verify we receive a start command on WebSocket
@@ -520,7 +543,11 @@ services:
     });
 
     let create_resp = client.post("/applications", &app_request).await;
-    assert_eq!(create_resp.status(), 201, "Application creation should succeed");
+    assert_eq!(
+        create_resp.status(),
+        201,
+        "Application creation should succeed"
+    );
 
     // The deployment itself can proceed - the agent will validate and reject
     // the volume path when it receives the deploy command
@@ -539,10 +566,17 @@ async fn test_deploy_non_existent_application() {
     let fake_app_id = Uuid::new_v4();
     let deploy_request = json!({});
     let deploy_resp = client
-        .post(&format!("/applications/{}/deploy", fake_app_id), &deploy_request)
+        .post(
+            &format!("/applications/{}/deploy", fake_app_id),
+            &deploy_request,
+        )
         .await;
 
-    assert_eq!(deploy_resp.status(), 404, "Expected 404 for non-existent app");
+    assert_eq!(
+        deploy_resp.status(),
+        404,
+        "Expected 404 for non-existent app"
+    );
 }
 
 #[tokio::test]
@@ -570,7 +604,11 @@ async fn test_start_non_existent_application() {
         .post(&format!("/applications/{}/start", fake_app_id), &json!({}))
         .await;
 
-    assert_eq!(start_resp.status(), 404, "Expected 404 for non-existent app");
+    assert_eq!(
+        start_resp.status(),
+        404,
+        "Expected 404 for non-existent app"
+    );
 }
 
 #[tokio::test]
@@ -590,10 +628,18 @@ async fn test_application_without_assigned_agent() {
     let app_id = created["id"].as_str().unwrap();
 
     // Try to stop - should fail because no agent assigned
-    let stop_resp = client.post(&format!("/applications/{}/stop", app_id), &json!({})).await;
+    let stop_resp = client
+        .post(&format!("/applications/{}/stop", app_id), &json!({}))
+        .await;
     assert_eq!(stop_resp.status(), 400, "Expected 400 for unassigned agent");
 
     // Try to start - should fail because no agent assigned
-    let start_resp = client.post(&format!("/applications/{}/start", app_id), &json!({})).await;
-    assert_eq!(start_resp.status(), 400, "Expected 400 for unassigned agent");
+    let start_resp = client
+        .post(&format!("/applications/{}/start", app_id), &json!({}))
+        .await;
+    assert_eq!(
+        start_resp.status(),
+        400,
+        "Expected 400 for unassigned agent"
+    );
 }

@@ -90,14 +90,12 @@ where
 
         if is_exempt {
             // Path is exempt, proceed without auth check
-            let fut = self.service.call(req);
-            return Box::pin(async move { fut.await });
+            return Box::pin(self.service.call(req));
         }
 
         // TODO: Implement actual session/token validation
         // For now, pass through all requests
-        let fut = self.service.call(req);
-        Box::pin(async move { fut.await })
+        Box::pin(self.service.call(req))
     }
 }
 
@@ -122,7 +120,9 @@ mod tests {
     fn test_auth_middleware_creation() {
         let middleware = AuthMiddleware::new();
         assert!(middleware.exempt_paths.contains(&"/login".to_string()));
-        assert!(middleware.exempt_paths.contains(&"/api/v1/health".to_string()));
+        assert!(middleware
+            .exempt_paths
+            .contains(&"/api/v1/health".to_string()));
     }
 
     #[test]

@@ -118,10 +118,9 @@ impl InfisicalClient {
         );
 
         let response = self.get(&url).await?;
-        let data: ListSecretsResponse = response
-            .json()
-            .await
-            .map_err(|e| RociError::Connection(format!("Failed to parse secrets response: {}", e)))?;
+        let data: ListSecretsResponse = response.json().await.map_err(|e| {
+            RociError::Connection(format!("Failed to parse secrets response: {}", e))
+        })?;
 
         let secrets = data
             .secrets
@@ -167,10 +166,9 @@ impl InfisicalClient {
         );
 
         let response = self.get(&url).await?;
-        let data: SecretResponse = response
-            .json()
-            .await
-            .map_err(|e| RociError::Connection(format!("Failed to parse secret response: {}", e)))?;
+        let data: SecretResponse = response.json().await.map_err(|e| {
+            RociError::Connection(format!("Failed to parse secret response: {}", e))
+        })?;
 
         Ok(Secret {
             key: data.secret.secret_key,
@@ -208,13 +206,15 @@ impl InfisicalClient {
             secret_type: "shared".to_string(),
         };
 
-        debug!("Creating secret {} for project {} env {}", key, project_id, env);
+        debug!(
+            "Creating secret {} for project {} env {}",
+            key, project_id, env
+        );
 
         let response = self.post(&url, &body).await?;
-        let data: SecretResponse = response
-            .json()
-            .await
-            .map_err(|e| RociError::Connection(format!("Failed to parse create response: {}", e)))?;
+        let data: SecretResponse = response.json().await.map_err(|e| {
+            RociError::Connection(format!("Failed to parse create response: {}", e))
+        })?;
 
         Ok(Secret {
             key: data.secret.secret_key,
@@ -251,13 +251,15 @@ impl InfisicalClient {
             secret_type: "shared".to_string(),
         };
 
-        debug!("Updating secret {} for project {} env {}", key, project_id, env);
+        debug!(
+            "Updating secret {} for project {} env {}",
+            key, project_id, env
+        );
 
         let response = self.patch(&url, &body).await?;
-        let data: SecretResponse = response
-            .json()
-            .await
-            .map_err(|e| RociError::Connection(format!("Failed to parse update response: {}", e)))?;
+        let data: SecretResponse = response.json().await.map_err(|e| {
+            RociError::Connection(format!("Failed to parse update response: {}", e))
+        })?;
 
         Ok(Secret {
             key: data.secret.secret_key,
@@ -316,7 +318,10 @@ impl InfisicalClient {
             secret_type: "shared".to_string(),
         };
 
-        debug!("Deleting secret {} for project {} env {}", key, project_id, env);
+        debug!(
+            "Deleting secret {} for project {} env {}",
+            key, project_id, env
+        );
 
         let _ = self.delete(&url, &body).await?;
 
@@ -387,14 +392,17 @@ impl InfisicalClient {
         env: &str,
         uri: &str,
     ) -> Result<ApplicationDefinition, RociError> {
-        let key = format!("{}{}", APP_PREFIX, uri.replace('/', "_").replace(':', "_"));
+        let key = format!("{}{}", APP_PREFIX, uri.replace(['/', ':'], "_"));
 
         debug!("Fetching application definition for {}", uri);
 
-        let secret = self.get_secret(project_id, env, &key, Some(APP_PATH)).await?;
+        let secret = self
+            .get_secret(project_id, env, &key, Some(APP_PATH))
+            .await?;
 
-        serde_json::from_str(&secret.value)
-            .map_err(|e| RociError::Config(format!("Failed to parse application definition: {}", e)))
+        serde_json::from_str(&secret.value).map_err(|e| {
+            RociError::Config(format!("Failed to parse application definition: {}", e))
+        })
     }
 
     /// Save an application definition.
@@ -410,14 +418,15 @@ impl InfisicalClient {
         env: &str,
         app: &ApplicationDefinition,
     ) -> Result<(), RociError> {
-        let key = format!("{}{}", APP_PREFIX, app.uri.replace('/', "_").replace(':', "_"));
+        let key = format!("{}{}", APP_PREFIX, app.uri.replace(['/', ':'], "_"));
 
         let value = serde_json::to_string(app)
             .map_err(|e| RociError::Config(format!("Failed to serialize application: {}", e)))?;
 
         debug!("Saving application definition for {}", app.uri);
 
-        self.set_secret(project_id, env, &key, &value, Some(APP_PATH)).await?;
+        self.set_secret(project_id, env, &key, &value, Some(APP_PATH))
+            .await?;
 
         Ok(())
     }
@@ -435,11 +444,12 @@ impl InfisicalClient {
         env: &str,
         uri: &str,
     ) -> Result<(), RociError> {
-        let key = format!("{}{}", APP_PREFIX, uri.replace('/', "_").replace(':', "_"));
+        let key = format!("{}{}", APP_PREFIX, uri.replace(['/', ':'], "_"));
 
         debug!("Deleting application definition for {}", uri);
 
-        self.delete_secret(project_id, env, &key, Some(APP_PATH)).await
+        self.delete_secret(project_id, env, &key, Some(APP_PATH))
+            .await
     }
 
     /// List all application definitions.

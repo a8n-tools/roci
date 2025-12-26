@@ -94,10 +94,9 @@ impl InfisicalClient {
         debug!("Fetching identity {}", identity_id);
 
         let response = self.get(&url).await?;
-        let data: IdentityResponse = response
-            .json()
-            .await
-            .map_err(|e| RociError::Connection(format!("Failed to parse identity response: {}", e)))?;
+        let data: IdentityResponse = response.json().await.map_err(|e| {
+            RociError::Connection(format!("Failed to parse identity response: {}", e))
+        })?;
 
         let name = data
             .identity
@@ -130,7 +129,9 @@ impl InfisicalClient {
             .header("Authorization", format!("Bearer {}", token))
             .send()
             .await
-            .map_err(|e| RociError::Connection(format!("Token validation request failed: {}", e)))?;
+            .map_err(|e| {
+                RociError::Connection(format!("Token validation request failed: {}", e))
+            })?;
 
         if !response.status().is_success() {
             return Err(RociError::Connection(format!(
@@ -180,7 +181,10 @@ impl InfisicalClient {
             urlencoding::encode(identity_id)
         );
 
-        debug!("Checking project access for identity {} to project {}", identity_id, project_id);
+        debug!(
+            "Checking project access for identity {} to project {}",
+            identity_id, project_id
+        );
 
         let response = self.get(&url).await?;
         let data: ProjectMembershipsResponse = response
@@ -195,7 +199,10 @@ impl InfisicalClient {
     }
 
     /// Get all projects an identity has access to.
-    pub async fn get_accessible_projects(&self, identity_id: &str) -> Result<Vec<String>, RociError> {
+    pub async fn get_accessible_projects(
+        &self,
+        identity_id: &str,
+    ) -> Result<Vec<String>, RociError> {
         let url = format!(
             "/api/v2/identities/{}/identity-memberships",
             urlencoding::encode(identity_id)

@@ -127,16 +127,15 @@ impl PolicyEvaluator {
     /// Check if a registration context matches a policy's conditions.
     async fn matches_policy(&self, policy: &ApprovalPolicy, context: &RegistrationContext) -> bool {
         match &policy.match_type {
-            PolicyMatchType::Cidr { network } => {
-                matches_cidr(context.ip_address, network)
-            }
+            PolicyMatchType::Cidr { network } => matches_cidr(context.ip_address, network),
 
             PolicyMatchType::ReverseDns { pattern } => {
                 matches_reverse_dns(context.ip_address, pattern).await
             }
 
             PolicyMatchType::Totp => {
-                if let (Some(ref secret), Some(ref code)) = (&self.totp_secret, &context.totp_code) {
+                if let (Some(ref secret), Some(ref code)) = (&self.totp_secret, &context.totp_code)
+                {
                     validate_totp(secret, code)
                 } else {
                     debug!("TOTP policy: no secret configured or no code provided");
@@ -147,8 +146,8 @@ impl PolicyEvaluator {
             PolicyMatchType::TimeWindow { seconds } => {
                 let now = Utc::now();
                 let policy_age = now.signed_duration_since(policy.created_at);
-                let within_window = policy_age.num_seconds() >= 0
-                    && policy_age.num_seconds() < *seconds as i64;
+                let within_window =
+                    policy_age.num_seconds() >= 0 && policy_age.num_seconds() < *seconds as i64;
                 debug!(
                     "Time window check: policy age = {}s, window = {}s, within = {}",
                     policy_age.num_seconds(),
@@ -250,10 +249,7 @@ mod tests {
         };
 
         // Add in wrong order - should still evaluate by priority
-        let evaluator = PolicyEvaluator::with_policies(
-            vec![approve_policy, reject_policy],
-            None,
-        );
+        let evaluator = PolicyEvaluator::with_policies(vec![approve_policy, reject_policy], None);
         let context = create_test_context();
 
         // Should match the reject policy first (priority 1)

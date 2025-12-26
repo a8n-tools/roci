@@ -140,11 +140,7 @@ impl TemplateCache {
     }
 
     /// Get a template by name and version.
-    pub fn get_template(
-        &mut self,
-        name: &str,
-        version: &str,
-    ) -> Result<TemplateConfig, RociError> {
+    pub fn get_template(&mut self, name: &str, version: &str) -> Result<TemplateConfig, RociError> {
         self.maybe_sync()?;
 
         let cache_key = format!("{}:{}", name, version);
@@ -165,7 +161,8 @@ impl TemplateCache {
         let config = if let Some(path) = template_path {
             let metadata_path = path.join("metadata.yml");
             if metadata_path.exists() {
-                self.parser.parse_with_metadata(&content, &metadata_path, name, version)?
+                self.parser
+                    .parse_with_metadata(&content, &metadata_path, name, version)?
             } else {
                 self.parser.parse(&content, name, version)?
             }

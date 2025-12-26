@@ -66,7 +66,10 @@ pub async fn matches_reverse_dns(ip: IpAddr, pattern: &str) -> bool {
                     return true;
                 }
             }
-            debug!("No reverse DNS match for {} against pattern {}", ip, pattern);
+            debug!(
+                "No reverse DNS match for {} against pattern {}",
+                ip, pattern
+            );
             false
         }
         Err(e) => {
@@ -109,7 +112,7 @@ pub fn matches_pattern(hostname: &str, pattern: &str) -> bool {
 
     // Handle wildcard at end (e.g., "host-*")
     if let Some(prefix) = pattern.strip_suffix('*') {
-        if hostname.starts_with(&prefix) {
+        if hostname.starts_with(prefix) {
             return true;
         }
     }
@@ -208,13 +211,22 @@ mod tests {
 
     #[test]
     fn test_matches_pattern_wildcard_prefix() {
-        assert!(matches_pattern("server1.internal.corp.com", "*.internal.corp.com"));
-        assert!(matches_pattern("a.b.internal.corp.com", "*.internal.corp.com"));
+        assert!(matches_pattern(
+            "server1.internal.corp.com",
+            "*.internal.corp.com"
+        ));
+        assert!(matches_pattern(
+            "a.b.internal.corp.com",
+            "*.internal.corp.com"
+        ));
     }
 
     #[test]
     fn test_matches_pattern_wildcard_prefix_no_match() {
-        assert!(!matches_pattern("external.other.com", "*.internal.corp.com"));
+        assert!(!matches_pattern(
+            "external.other.com",
+            "*.internal.corp.com"
+        ));
     }
 
     #[test]

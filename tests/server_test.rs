@@ -102,7 +102,9 @@ async fn test_agent_approve_not_found() {
     let client = TestClient::new(&server);
 
     let fake_id = Uuid::new_v4();
-    let resp = client.post(&format!("/agents/{}/approve", fake_id), &json!({})).await;
+    let resp = client
+        .post(&format!("/agents/{}/approve", fake_id), &json!({}))
+        .await;
 
     assert_eq!(resp.status(), 404, "Expected 404 Not Found");
 }
@@ -155,7 +157,10 @@ async fn test_application_list_empty() {
     assert_eq!(resp.status(), 200, "Expected 200 OK");
 
     let body: Value = resp.json().await.unwrap();
-    assert!(body["applications"].is_array(), "Expected applications array");
+    assert!(
+        body["applications"].is_array(),
+        "Expected applications array"
+    );
     assert_eq!(body["total"], 0, "Expected 0 applications");
 }
 
@@ -178,7 +183,10 @@ async fn test_application_create() {
     let body: Value = resp.json().await.unwrap();
     assert!(body["id"].is_string(), "Expected id string");
     assert_eq!(body["name"], "test-app", "Expected name to match");
-    assert_eq!(body["description"], "Test application", "Expected description to match");
+    assert_eq!(
+        body["description"], "Test application",
+        "Expected description to match"
+    );
     assert_eq!(body["status"], "stopped", "Expected status to be stopped");
 }
 
@@ -292,14 +300,19 @@ async fn test_application_update() {
     let update_request = json!({
         "description": "Updated description"
     });
-    let resp = client.put(&format!("/applications/{}", app_id), &update_request).await;
+    let resp = client
+        .put(&format!("/applications/{}", app_id), &update_request)
+        .await;
 
     assert_eq!(resp.status(), 200, "Expected 200 OK");
 
     // Verify the update
     let get_resp = client.get(&format!("/applications/{}", app_id)).await;
     let body: Value = get_resp.json().await.unwrap();
-    assert_eq!(body["description"], "Updated description", "Expected description to be updated");
+    assert_eq!(
+        body["description"], "Updated description",
+        "Expected description to be updated"
+    );
 }
 
 #[tokio::test]
@@ -321,13 +334,19 @@ async fn test_application_delete() {
     let delete_request = json!({
         "confirm_name": "delete-test-app"
     });
-    let resp = client.delete(&format!("/applications/{}", app_id), &delete_request).await;
+    let resp = client
+        .delete(&format!("/applications/{}", app_id), &delete_request)
+        .await;
 
     assert_eq!(resp.status(), 200, "Expected 200 OK");
 
     // Verify deletion
     let get_resp = client.get(&format!("/applications/{}", app_id)).await;
-    assert_eq!(get_resp.status(), 404, "Expected 404 Not Found after deletion");
+    assert_eq!(
+        get_resp.status(),
+        404,
+        "Expected 404 Not Found after deletion"
+    );
 }
 
 #[tokio::test]
@@ -349,7 +368,9 @@ async fn test_application_delete_wrong_confirmation() {
     let delete_request = json!({
         "confirm_name": "wrong-name"
     });
-    let resp = client.delete(&format!("/applications/{}", app_id), &delete_request).await;
+    let resp = client
+        .delete(&format!("/applications/{}", app_id), &delete_request)
+        .await;
 
     assert_eq!(resp.status(), 400, "Expected 400 Bad Request");
 }
@@ -371,7 +392,9 @@ async fn test_application_deploy_no_agent() {
 
     // Try to deploy without specifying an agent
     let deploy_request = json!({});
-    let resp = client.post(&format!("/applications/{}/deploy", app_id), &deploy_request).await;
+    let resp = client
+        .post(&format!("/applications/{}/deploy", app_id), &deploy_request)
+        .await;
 
     assert_eq!(resp.status(), 400, "Expected 400 Bad Request");
 }
@@ -416,10 +439,16 @@ async fn test_policy_create_cidr() {
 
     let body: Value = resp.json().await.unwrap();
     assert!(body["id"].is_string(), "Expected id string");
-    assert_eq!(body["name"], "Allow local network", "Expected name to match");
+    assert_eq!(
+        body["name"], "Allow local network",
+        "Expected name to match"
+    );
     assert_eq!(body["priority"], 10, "Expected priority to match");
     assert_eq!(body["action"], "approve", "Expected action to match");
-    assert!(body["enabled"].as_bool().unwrap(), "Expected policy to be enabled");
+    assert!(
+        body["enabled"].as_bool().unwrap(),
+        "Expected policy to be enabled"
+    );
 }
 
 #[tokio::test]
@@ -550,7 +579,10 @@ async fn test_policy_update_priority() {
         "priority": 25
     });
     let resp = client
-        .put(&format!("/policies/{}/priority", policy_id), &update_request)
+        .put(
+            &format!("/policies/{}/priority", policy_id),
+            &update_request,
+        )
         .await;
 
     assert_eq!(resp.status(), 200, "Expected 200 OK");
@@ -575,25 +607,38 @@ async fn test_policy_enable_disable() {
     let create_resp = client.post("/policies", &policy_request).await;
     let created: Value = create_resp.json().await.unwrap();
     let policy_id = created["id"].as_str().unwrap();
-    assert!(created["enabled"].as_bool().unwrap(), "Expected policy to be enabled");
+    assert!(
+        created["enabled"].as_bool().unwrap(),
+        "Expected policy to be enabled"
+    );
 
     // Disable the policy
-    let resp = client.post(&format!("/policies/{}/disable", policy_id), &json!({})).await;
+    let resp = client
+        .post(&format!("/policies/{}/disable", policy_id), &json!({}))
+        .await;
     assert_eq!(resp.status(), 200, "Expected 200 OK for disable");
 
     // Verify disabled
     let get_resp = client.get(&format!("/policies/{}", policy_id)).await;
     let body: Value = get_resp.json().await.unwrap();
-    assert!(!body["enabled"].as_bool().unwrap(), "Expected policy to be disabled");
+    assert!(
+        !body["enabled"].as_bool().unwrap(),
+        "Expected policy to be disabled"
+    );
 
     // Enable the policy
-    let resp = client.post(&format!("/policies/{}/enable", policy_id), &json!({})).await;
+    let resp = client
+        .post(&format!("/policies/{}/enable", policy_id), &json!({}))
+        .await;
     assert_eq!(resp.status(), 200, "Expected 200 OK for enable");
 
     // Verify enabled
     let get_resp = client.get(&format!("/policies/{}", policy_id)).await;
     let body: Value = get_resp.json().await.unwrap();
-    assert!(body["enabled"].as_bool().unwrap(), "Expected policy to be enabled");
+    assert!(
+        body["enabled"].as_bool().unwrap(),
+        "Expected policy to be enabled"
+    );
 }
 
 #[tokio::test]
@@ -627,7 +672,11 @@ async fn test_policy_delete() {
 
     // Verify deletion
     let get_resp = client.get(&format!("/policies/{}", policy_id)).await;
-    assert_eq!(get_resp.status(), 404, "Expected 404 Not Found after deletion");
+    assert_eq!(
+        get_resp.status(),
+        404,
+        "Expected 404 Not Found after deletion"
+    );
 }
 
 #[tokio::test]
@@ -641,5 +690,8 @@ async fn test_policy_reload() {
     assert_eq!(resp.status(), 200, "Expected 200 OK");
 
     let body: Value = resp.json().await.unwrap();
-    assert_eq!(body["message"], "Policies reloaded", "Expected success message");
+    assert_eq!(
+        body["message"], "Policies reloaded",
+        "Expected success message"
+    );
 }

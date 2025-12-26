@@ -177,9 +177,7 @@ impl VolumeValidator {
         }
 
         // Reconstruct the full path from the canonical ancestor
-        let relative_suffix = absolute
-            .strip_prefix(&ancestor)
-            .unwrap_or(Path::new(""));
+        let relative_suffix = absolute.strip_prefix(&ancestor).unwrap_or(Path::new(""));
         let full_path = canonical_ancestor.join(relative_suffix);
 
         // Final check that the reconstructed path is still under allowed base
@@ -275,9 +273,7 @@ impl VolumeValidator {
                     // Check if the resolved target is in the deny list
                     if let Ok(canon) = resolved.canonicalize() {
                         if Self::is_denied_path(&canon) {
-                            return Err(RociError::SymlinkEscape(
-                                original.display().to_string(),
-                            ));
+                            return Err(RociError::SymlinkEscape(original.display().to_string()));
                         }
                     }
                 }

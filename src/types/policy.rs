@@ -72,7 +72,7 @@ impl PolicyAction {
     }
 
     /// Parse from a database string.
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
             "approve" => Some(PolicyAction::Approve),
             "reject" => Some(PolicyAction::Reject),
@@ -173,9 +173,13 @@ mod tests {
 
     #[test]
     fn test_policy_action_roundtrip() {
-        for action in [PolicyAction::Approve, PolicyAction::Reject, PolicyAction::Pending] {
+        for action in [
+            PolicyAction::Approve,
+            PolicyAction::Reject,
+            PolicyAction::Pending,
+        ] {
             let s = action.as_str();
-            let parsed = PolicyAction::from_str(s).unwrap();
+            let parsed = PolicyAction::parse(s).unwrap();
             assert_eq!(parsed, action);
         }
     }

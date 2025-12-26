@@ -30,7 +30,11 @@ mod integration_tests {
 
         // Test version
         let version = client.version().await;
-        assert!(version.is_ok(), "Failed to get Docker version: {:?}", version);
+        assert!(
+            version.is_ok(),
+            "Failed to get Docker version: {:?}",
+            version
+        );
 
         let version = version.unwrap();
         assert!(!version.version.is_empty());
@@ -45,7 +49,9 @@ mod integration_tests {
     #[tokio::test]
     #[ignore = "Requires Docker to be available"]
     async fn test_list_containers() {
-        let client = DockerClient::connect().await.expect("Failed to connect to Docker");
+        let client = DockerClient::connect()
+            .await
+            .expect("Failed to connect to Docker");
 
         let containers = client.list_containers().await;
         assert!(
@@ -82,7 +88,10 @@ mod integration_tests {
     async fn test_compose_available() {
         let available = ComposeManager::is_available().await;
         println!("Docker Compose available: {}", available);
-        assert!(available, "Docker Compose should be available for this test");
+        assert!(
+            available,
+            "Docker Compose should be available for this test"
+        );
     }
 
     /// Integration test for deploying a simple nginx container via compose.
@@ -90,7 +99,9 @@ mod integration_tests {
     #[tokio::test]
     #[ignore = "Requires Docker to be available"]
     async fn test_compose_deploy_nginx() {
-        let client = DockerClient::connect().await.expect("Failed to connect to Docker");
+        let client = DockerClient::connect()
+            .await
+            .expect("Failed to connect to Docker");
         let manager = ComposeManager::new(client.clone());
 
         // Use a unique project name to avoid conflicts
@@ -141,7 +152,9 @@ services:
     #[tokio::test]
     #[ignore = "Requires Docker to be available"]
     async fn test_compose_lifecycle() {
-        let client = DockerClient::connect().await.expect("Failed to connect to Docker");
+        let client = DockerClient::connect()
+            .await
+            .expect("Failed to connect to Docker");
         let manager = ComposeManager::new(client);
 
         let project_name = format!("roci-lifecycle-{}", std::process::id());

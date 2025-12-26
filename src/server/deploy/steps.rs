@@ -227,7 +227,11 @@ impl DeploymentProgress {
     }
 
     /// Get the duration of a specific step (if it has started).
-    pub fn step_duration(&self, step: &str, next_step: Option<&str>) -> Option<std::time::Duration> {
+    pub fn step_duration(
+        &self,
+        step: &str,
+        next_step: Option<&str>,
+    ) -> Option<std::time::Duration> {
         let start = self.step_times.get(step)?;
         let now = std::time::Instant::now();
         let end = next_step
@@ -299,7 +303,10 @@ mod tests {
 
         assert_eq!(request.uri, "https://app.example.com");
         assert_eq!(request.images.len(), 1);
-        assert_eq!(request.variables.get("HTTP_PORT"), Some(&"8080".to_string()));
+        assert_eq!(
+            request.variables.get("HTTP_PORT"),
+            Some(&"8080".to_string())
+        );
         assert!(request.secret_refs.contains(&"DB_PASSWORD".to_string()));
     }
 
@@ -320,7 +327,10 @@ mod tests {
         assert!(matches!(progress.status, DeploymentStatus::Pending));
 
         progress.update_status(DeploymentStatus::FetchingTemplates);
-        assert!(matches!(progress.status, DeploymentStatus::FetchingTemplates));
+        assert!(matches!(
+            progress.status,
+            DeploymentStatus::FetchingTemplates
+        ));
         assert!(progress.step_times.contains_key("fetch_templates"));
 
         progress.update_status(DeploymentStatus::Completed);

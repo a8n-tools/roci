@@ -319,12 +319,7 @@ impl DeploymentOrchestrator {
         for secret_ref in &request.secret_refs {
             match self
                 .infisical
-                .get_secret(
-                    &request.project_id,
-                    &request.environment,
-                    secret_ref,
-                    None,
-                )
+                .get_secret(&request.project_id, &request.environment, secret_ref, None)
                 .await
             {
                 Ok(secret) => {
@@ -464,6 +459,7 @@ struct AgentHandle {
 
 impl AgentHandle {
     /// Send a message to the agent.
+    #[allow(dead_code)]
     async fn send(&self, msg: ServerMessage) -> Result<(), RociError> {
         self.sender
             .send(msg)

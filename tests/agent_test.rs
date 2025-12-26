@@ -71,8 +71,8 @@ async fn test_agent_registration_pending_by_default() {
     let list_body: Value = list_resp.json().await.unwrap();
 
     // Agent should be in one of the lists
-    let total_agents = pending_body["total"].as_i64().unwrap_or(0)
-        + list_body["total"].as_i64().unwrap_or(0);
+    let total_agents =
+        pending_body["total"].as_i64().unwrap_or(0) + list_body["total"].as_i64().unwrap_or(0);
     assert!(total_agents >= 0, "Expected agent to be registered");
 }
 
@@ -255,13 +255,18 @@ async fn test_agent_manual_approval() {
         let agent_id = pending_body["agents"][0]["id"].as_str().unwrap();
 
         // Manually approve the agent
-        let approve_resp = client.post(&format!("/agents/{}/approve", agent_id), &json!({})).await;
+        let approve_resp = client
+            .post(&format!("/agents/{}/approve", agent_id), &json!({}))
+            .await;
         assert_eq!(approve_resp.status(), 200, "Failed to approve agent");
 
         // Verify agent is now approved
         let get_resp = client.get(&format!("/agents/{}", agent_id)).await;
         let agent_body: Value = get_resp.json().await.unwrap();
-        assert_eq!(agent_body["status"], "approved", "Expected agent to be approved");
+        assert_eq!(
+            agent_body["status"], "approved",
+            "Expected agent to be approved"
+        );
     }
 }
 
@@ -316,7 +321,10 @@ async fn test_agent_manual_rejection() {
         // Verify agent is now rejected
         let get_resp = client.get(&format!("/agents/{}", agent_id)).await;
         let agent_body: Value = get_resp.json().await.unwrap();
-        assert_eq!(agent_body["status"], "rejected", "Expected agent to be rejected");
+        assert_eq!(
+            agent_body["status"], "rejected",
+            "Expected agent to be rejected"
+        );
     }
 }
 

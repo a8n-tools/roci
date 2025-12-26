@@ -146,11 +146,7 @@ impl AgentSession {
             }
             AgentMessage::Heartbeat { containers } => {
                 if let Some(ref id) = self.agent_id {
-                    debug!(
-                        "Heartbeat from {}: {} containers",
-                        id,
-                        containers.len()
-                    );
+                    debug!("Heartbeat from {}: {} containers", id, containers.len());
                     self.state.update_heartbeat(id).await;
                 } else {
                     warn!("Received heartbeat from unregistered agent");
@@ -165,10 +161,7 @@ impl AgentSession {
                     if success {
                         info!("Agent {} deployed {} successfully", id, app_id);
                     } else {
-                        error!(
-                            "Agent {} failed to deploy {}: {:?}",
-                            id, app_id, error
-                        );
+                        error!("Agent {} failed to deploy {}: {:?}", id, app_id, error);
                     }
                 }
             }
@@ -187,10 +180,7 @@ impl AgentSession {
         volume_base: String,
         totp: Option<String>,
     ) {
-        info!(
-            "Registration request from {} ({})",
-            hostname, ip_address
-        );
+        info!("Registration request from {} ({})", hostname, ip_address);
 
         // Evaluate against configured policies
         let context = RegistrationContext {
@@ -267,7 +257,10 @@ impl AgentSession {
                     .await;
             }
             PolicyAction::Pending => {
-                info!("Agent registration from {} pending manual approval", hostname);
+                info!(
+                    "Agent registration from {} pending manual approval",
+                    hostname
+                );
 
                 // Save to database with pending status
                 let create_agent = CreateAgent {
@@ -337,9 +330,13 @@ impl AgentSession {
         }
 
         // Attempt graceful close (clone session since close consumes it)
-        let _ = self.session.clone().close(Some(CloseReason {
-            code: CloseCode::Normal,
-            description: Some("Session ended".into()),
-        })).await;
+        let _ = self
+            .session
+            .clone()
+            .close(Some(CloseReason {
+                code: CloseCode::Normal,
+                description: Some("Session ended".into()),
+            }))
+            .await;
     }
 }

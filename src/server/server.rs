@@ -42,7 +42,10 @@ pub async fn run_server(config: ServerConfig) -> Result<(), RociError> {
     info!("Starting ROCI server on port {}", config.port);
     info!("API available at http://localhost:{}/api/v1/", config.port);
     info!("Web UI available at http://localhost:{}/", config.port);
-    info!("WebSocket endpoint at ws://localhost:{}/ws/agent", config.port);
+    info!(
+        "WebSocket endpoint at ws://localhost:{}/ws/agent",
+        config.port
+    );
 
     HttpServer::new(move || {
         App::new()

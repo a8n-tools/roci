@@ -10,7 +10,9 @@ use tracing::{info, warn};
 use crate::docker::ComposeManager;
 use crate::error::RociError;
 
-use super::stack::{generate_compose_yml, generate_secure_password, StackConfig, COMPOSE_PROJECT_NAME};
+use super::stack::{
+    generate_compose_yml, generate_secure_password, StackConfig, COMPOSE_PROJECT_NAME,
+};
 
 /// Configuration for deploying the ROCI stack.
 #[derive(Debug, Clone)]
@@ -131,7 +133,10 @@ impl StackDeployer {
     {
         // Step 1: Prepare
         status_callback(DeployStatus::Preparing);
-        info!("Preparing ROCI stack deployment for domain: {}", config.domain);
+        info!(
+            "Preparing ROCI stack deployment for domain: {}",
+            config.domain
+        );
 
         let stack_config = StackConfig::new(config.domain.clone());
         let compose_yml = generate_compose_yml(&stack_config);
@@ -140,7 +145,11 @@ impl StackDeployer {
         status_callback(DeployStatus::PullingImages);
         info!("Pulling Docker images...");
 
-        if let Err(e) = self.compose_manager.pull(&compose_yml, COMPOSE_PROJECT_NAME).await {
+        if let Err(e) = self
+            .compose_manager
+            .pull(&compose_yml, COMPOSE_PROJECT_NAME)
+            .await
+        {
             let msg = format!("Failed to pull images: {}", e);
             warn!("{}", msg);
             status_callback(DeployStatus::Failed(msg.clone()));
@@ -151,7 +160,11 @@ impl StackDeployer {
         status_callback(DeployStatus::StartingContainers);
         info!("Starting containers...");
 
-        if let Err(e) = self.compose_manager.deploy(&compose_yml, COMPOSE_PROJECT_NAME).await {
+        if let Err(e) = self
+            .compose_manager
+            .deploy(&compose_yml, COMPOSE_PROJECT_NAME)
+            .await
+        {
             let msg = format!("Failed to start containers: {}", e);
             warn!("{}", msg);
             status_callback(DeployStatus::Failed(msg.clone()));
@@ -160,25 +173,37 @@ impl StackDeployer {
 
         // Step 4: Wait for services to be healthy
         status_callback(DeployStatus::WaitingForPostgres);
-        if let Err(e) = self.wait_for_service("roci-postgres", Duration::from_secs(120)).await {
+        if let Err(e) = self
+            .wait_for_service("roci-postgres", Duration::from_secs(120))
+            .await
+        {
             status_callback(DeployStatus::Failed(e.to_string()));
             return Err(e);
         }
 
         status_callback(DeployStatus::WaitingForRedis);
-        if let Err(e) = self.wait_for_service("roci-redis", Duration::from_secs(60)).await {
+        if let Err(e) = self
+            .wait_for_service("roci-redis", Duration::from_secs(60))
+            .await
+        {
             status_callback(DeployStatus::Failed(e.to_string()));
             return Err(e);
         }
 
         status_callback(DeployStatus::WaitingForInfisical);
-        if let Err(e) = self.wait_for_service("roci-infisical", Duration::from_secs(180)).await {
+        if let Err(e) = self
+            .wait_for_service("roci-infisical", Duration::from_secs(180))
+            .await
+        {
             status_callback(DeployStatus::Failed(e.to_string()));
             return Err(e);
         }
 
         status_callback(DeployStatus::WaitingForRociServer);
-        if let Err(e) = self.wait_for_service("roci-server", Duration::from_secs(120)).await {
+        if let Err(e) = self
+            .wait_for_service("roci-server", Duration::from_secs(120))
+            .await
+        {
             status_callback(DeployStatus::Failed(e.to_string()));
             return Err(e);
         }
@@ -205,7 +230,11 @@ impl StackDeployer {
     }
 
     /// Wait for a specific service to become healthy.
-    async fn wait_for_service(&self, container_name: &str, max_wait: Duration) -> Result<(), RociError> {
+    async fn wait_for_service(
+        &self,
+        container_name: &str,
+        max_wait: Duration,
+    ) -> Result<(), RociError> {
         info!("Waiting for {} to be healthy...", container_name);
 
         let check_interval = Duration::from_secs(5);
@@ -294,9 +323,11 @@ pub async fn deploy_stack(config: DeployConfig) -> Result<DeployResult, RociErro
     let compose_manager = ComposeManager::new(docker_client);
     let deployer = StackDeployer::new(compose_manager);
 
-    deployer.deploy(&config, |status| {
-        info!("Deployment status: {}", status.description());
-    }).await
+    deployer
+        .deploy(&config, |status| {
+            info!("Deployment status: {}", status.description());
+        })
+        .await
 }
 
 #[cfg(test)]
@@ -305,7 +336,10 @@ mod tests {
 
     #[test]
     fn test_deploy_status_description() {
-        assert_eq!(DeployStatus::Preparing.description(), "Preparing deployment...");
+        assert_eq!(
+            DeployStatus::Preparing.description(),
+            "Preparing deployment..."
+        );
         assert_eq!(DeployStatus::Complete.description(), "Deployment complete!");
     }
 

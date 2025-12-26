@@ -56,19 +56,16 @@ pub fn generate_csr(hostname: &str) -> Result<CsrResult, RociError> {
     let mut params = CertificateParams::default();
 
     // Set subject distinguished name
-    params
-        .distinguished_name
-        .push(DnType::CommonName, hostname);
+    params.distinguished_name.push(DnType::CommonName, hostname);
     params
         .distinguished_name
         .push(DnType::OrganizationName, "ROCI Agent");
 
     // Add Subject Alternative Names
-    params.subject_alt_names = vec![
-        rcgen::SanType::DnsName(hostname.try_into().map_err(|e| {
-            RociError::Certificate(format!("Invalid hostname for SAN: {}", e))
-        })?),
-    ];
+    params.subject_alt_names =
+        vec![rcgen::SanType::DnsName(hostname.try_into().map_err(
+            |e| RociError::Certificate(format!("Invalid hostname for SAN: {}", e)),
+        )?)];
 
     // Generate a self-signed certificate (we'll use the params to show intent for CSR)
     // In practice, we send the public key info to the server which generates the actual cert
@@ -228,9 +225,9 @@ pub fn load_server_config(
 
     let mut root_store = rustls::RootCertStore::empty();
     for ca_cert in ca_certs {
-        root_store.add(ca_cert).map_err(|e| {
-            RociError::Certificate(format!("Failed to add CA cert: {}", e))
-        })?;
+        root_store
+            .add(ca_cert)
+            .map_err(|e| RociError::Certificate(format!("Failed to add CA cert: {}", e)))?;
     }
 
     // Create client certificate verifier that requires valid client certs
@@ -377,10 +374,7 @@ impl CredentialManager {
     /// Save the CA certificate.
     pub fn save_ca_cert(&self, ca_cert_pem: &str) -> Result<(), RociError> {
         fs::create_dir_all(&self.paths.base_dir).map_err(|e| {
-            RociError::Certificate(format!(
-                "Failed to create credential directory: {}",
-                e
-            ))
+            RociError::Certificate(format!("Failed to create credential directory: {}", e))
         })?;
 
         self.write_file_with_permissions(&self.paths.ca_cert_path, ca_cert_pem, 0o644)?;
@@ -434,19 +428,15 @@ impl CredentialManager {
         content: &str,
         #[allow(unused_variables)] mode: u32,
     ) -> Result<(), RociError> {
-        fs::write(path, content).map_err(|e| {
-            RociError::Certificate(format!("Failed to write {:?}: {}", path, e))
-        })?;
+        fs::write(path, content)
+            .map_err(|e| RociError::Certificate(format!("Failed to write {:?}: {}", path, e)))?;
 
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let permissions = fs::Permissions::from_mode(mode);
             fs::set_permissions(path, permissions).map_err(|e| {
-                RociError::Certificate(format!(
-                    "Failed to set permissions on {:?}: {}",
-                    path, e
-                ))
+                RociError::Certificate(format!("Failed to set permissions on {:?}: {}", path, e))
             })?;
         }
 
@@ -477,7 +467,9 @@ mod tests {
         let csr_result = result.unwrap();
         // We generate a self-signed cert as a placeholder (contains public key info)
         assert!(csr_result.csr_pem.contains("-----BEGIN CERTIFICATE-----"));
-        assert!(csr_result.private_key_pem.contains("-----BEGIN PRIVATE KEY-----"));
+        assert!(csr_result
+            .private_key_pem
+            .contains("-----BEGIN PRIVATE KEY-----"));
     }
 
     #[test]
@@ -494,7 +486,11 @@ bF7nXvQ9lLtlXwIgKpQmUgN2N5ZCZ9M9sZN8f7lB5y6vQOhKdF8X0n8hVrs=
 -----END CERTIFICATE-----"#;
 
         let result = fingerprint(cert_pem);
-        assert!(result.is_ok(), "Fingerprint calculation failed: {:?}", result);
+        assert!(
+            result.is_ok(),
+            "Fingerprint calculation failed: {:?}",
+            result
+        );
 
         let fp = result.unwrap();
         // Fingerprint should be 64 hex chars + 31 colons = 95 chars

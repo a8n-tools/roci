@@ -44,7 +44,7 @@ impl AgentStatus {
     }
 
     /// Parse from a database string.
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
             "pending" => Some(AgentStatus::Pending),
             "approved" => Some(AgentStatus::Approved),

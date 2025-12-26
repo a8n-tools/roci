@@ -141,19 +141,14 @@ impl Agent {
         self.set_state(AgentState::Connecting).await;
         info!("Connecting to server at {}", self.config.server_url);
 
-        let mut connection = ServerConnection::new(
-            self.config.server_url.clone(),
-            self.config.totp.clone(),
-        );
+        let mut connection =
+            ServerConnection::new(self.config.server_url.clone(), self.config.totp.clone());
 
         // Set volume base for registration
         connection.set_volume_base(self.config.volume_base.to_string_lossy().to_string());
 
         // Create command executor
-        let executor = CommandExecutor::new(
-            self.docker.clone(),
-            self.volume_validator.clone(),
-        );
+        let executor = CommandExecutor::new(self.docker.clone(), self.volume_validator.clone());
 
         // Connect to the server (with automatic retry)
         connection.connect().await?;

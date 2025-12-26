@@ -2,6 +2,7 @@
 //!
 //! The agent connects to a ROCI server and manages local containers.
 
+#[allow(clippy::module_inception)]
 pub mod agent;
 pub mod connection;
 pub mod discovery;

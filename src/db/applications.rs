@@ -28,7 +28,7 @@ impl ApplicationStatus {
     }
 
     /// Parse from a database string.
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
             "stopped" => Some(ApplicationStatus::Stopped),
             "running" => Some(ApplicationStatus::Running),
@@ -348,7 +348,7 @@ mod tests {
             ApplicationStatus::Error,
         ] {
             let s = status.as_str();
-            let parsed = ApplicationStatus::from_str(s).unwrap();
+            let parsed = ApplicationStatus::parse(s).unwrap();
             assert_eq!(parsed, status);
         }
     }

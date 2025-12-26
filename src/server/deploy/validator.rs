@@ -33,13 +33,7 @@ const DENIED_VOLUME_PATHS: &[&str] = &[
 
 /// Valid top-level keys in a docker-compose file.
 const VALID_TOP_LEVEL_KEYS: &[&str] = &[
-    "version",
-    "name",
-    "services",
-    "volumes",
-    "networks",
-    "configs",
-    "secrets",
+    "version", "name", "services", "volumes", "networks", "configs", "secrets",
 ];
 
 /// Validate a rendered compose.yml file.
@@ -64,15 +58,15 @@ pub fn validate_compose(compose_yml: &str) -> Result<(), RociError> {
         .map_err(|e| RociError::Validation(format!("Invalid YAML: {}", e)))?;
 
     // Must be a mapping
-    let root = value.as_mapping().ok_or_else(|| {
-        RociError::Validation("Compose file must be a YAML mapping".to_string())
-    })?;
+    let root = value
+        .as_mapping()
+        .ok_or_else(|| RociError::Validation("Compose file must be a YAML mapping".to_string()))?;
 
     // Validate top-level keys
     validate_top_level_keys(root)?;
 
     // Validate services section
-    if let Some(services) = root.get(&Value::String("services".to_string())) {
+    if let Some(services) = root.get(Value::String("services".to_string())) {
         validate_services(services)?;
     } else {
         // Services is required for deployment
@@ -82,12 +76,12 @@ pub fn validate_compose(compose_yml: &str) -> Result<(), RociError> {
     }
 
     // Validate volumes section if present
-    if let Some(volumes) = root.get(&Value::String("volumes".to_string())) {
+    if let Some(volumes) = root.get(Value::String("volumes".to_string())) {
         validate_volumes_section(volumes)?;
     }
 
     // Validate networks section if present
-    if let Some(networks) = root.get(&Value::String("networks".to_string())) {
+    if let Some(networks) = root.get(Value::String("networks".to_string())) {
         validate_networks_section(networks)?;
     }
 
@@ -116,9 +110,9 @@ fn validate_top_level_keys(root: &serde_yaml::Mapping) -> Result<(), RociError> 
 
 /// Validate the services section.
 fn validate_services(services: &Value) -> Result<(), RociError> {
-    let services_map = services.as_mapping().ok_or_else(|| {
-        RociError::Validation("'services' must be a mapping".to_string())
-    })?;
+    let services_map = services
+        .as_mapping()
+        .ok_or_else(|| RociError::Validation("'services' must be a mapping".to_string()))?;
 
     if services_map.is_empty() {
         return Err(RociError::Validation(
@@ -127,9 +121,7 @@ fn validate_services(services: &Value) -> Result<(), RociError> {
     }
 
     for (service_name, service_def) in services_map {
-        let name = service_name
-            .as_str()
-            .unwrap_or("<unknown>");
+        let name = service_name.as_str().unwrap_or("<unknown>");
 
         validate_service(name, service_def)?;
     }
@@ -139,13 +131,13 @@ fn validate_services(services: &Value) -> Result<(), RociError> {
 
 /// Validate a single service definition.
 fn validate_service(name: &str, service: &Value) -> Result<(), RociError> {
-    let service_map = service.as_mapping().ok_or_else(|| {
-        RociError::Validation(format!("Service '{}' must be a mapping", name))
-    })?;
+    let service_map = service
+        .as_mapping()
+        .ok_or_else(|| RociError::Validation(format!("Service '{}' must be a mapping", name)))?;
 
     // Check for image or build (at least one is required)
-    let has_image = service_map.contains_key(&Value::String("image".to_string()));
-    let has_build = service_map.contains_key(&Value::String("build".to_string()));
+    let has_image = service_map.contains_key(Value::String("image".to_string()));
+    let has_build = service_map.contains_key(Value::String("build".to_string()));
 
     if !has_image && !has_build {
         return Err(RociError::Validation(format!(
@@ -155,24 +147,24 @@ fn validate_service(name: &str, service: &Value) -> Result<(), RociError> {
     }
 
     // Validate volumes if present
-    if let Some(volumes) = service_map.get(&Value::String("volumes".to_string())) {
+    if let Some(volumes) = service_map.get(Value::String("volumes".to_string())) {
         validate_service_volumes(name, volumes)?;
     }
 
     // Validate ports if present
-    if let Some(ports) = service_map.get(&Value::String("ports".to_string())) {
+    if let Some(ports) = service_map.get(Value::String("ports".to_string())) {
         validate_service_ports(name, ports)?;
     }
 
     // Check for privileged mode
-    if let Some(privileged) = service_map.get(&Value::String("privileged".to_string())) {
+    if let Some(privileged) = service_map.get(Value::String("privileged".to_string())) {
         if privileged.as_bool() == Some(true) {
             warn!("Service '{}' has privileged mode enabled", name);
         }
     }
 
     // Check for network_mode: host
-    if let Some(network_mode) = service_map.get(&Value::String("network_mode".to_string())) {
+    if let Some(network_mode) = service_map.get(Value::String("network_mode".to_string())) {
         if network_mode.as_str() == Some("host") {
             warn!("Service '{}' uses host network mode", name);
         }
@@ -240,14 +232,14 @@ fn validate_volume_mapping(
 ) -> Result<(), RociError> {
     // Check for bind mount type
     let vol_type = vol_map
-        .get(&Value::String("type".to_string()))
+        .get(Value::String("type".to_string()))
         .and_then(|v| v.as_str())
         .unwrap_or("volume");
 
     if vol_type == "bind" {
         // Check the source path
         if let Some(source) = vol_map
-            .get(&Value::String("source".to_string()))
+            .get(Value::String("source".to_string()))
             .and_then(|v| v.as_str())
         {
             check_denied_path(service_name, source)?;
@@ -362,7 +354,7 @@ fn validate_port_mapping(
     port_map: &serde_yaml::Mapping,
 ) -> Result<(), RociError> {
     // Check target port
-    if let Some(target) = port_map.get(&Value::String("target".to_string())) {
+    if let Some(target) = port_map.get(Value::String("target".to_string())) {
         if let Some(n) = target.as_u64() {
             if n > 65535 {
                 return Err(RociError::Validation(format!(
@@ -374,7 +366,7 @@ fn validate_port_mapping(
     }
 
     // Check published port
-    if let Some(published) = port_map.get(&Value::String("published".to_string())) {
+    if let Some(published) = port_map.get(Value::String("published".to_string())) {
         if let Some(n) = published.as_u64() {
             if n > 65535 {
                 return Err(RociError::Validation(format!(
@@ -405,13 +397,12 @@ fn validate_volumes_section(volumes: &Value) -> Result<(), RociError> {
 
         // Check for external volumes
         if let Some(vol_map) = vol_def.as_mapping() {
-            if let Some(driver) = vol_map.get(&Value::String("driver".to_string())) {
+            if let Some(driver) = vol_map.get(Value::String("driver".to_string())) {
                 if driver.as_str() == Some("local") {
                     // Check driver_opts for bind mounts
-                    if let Some(opts) = vol_map.get(&Value::String("driver_opts".to_string())) {
+                    if let Some(opts) = vol_map.get(Value::String("driver_opts".to_string())) {
                         if let Some(opts_map) = opts.as_mapping() {
-                            if let Some(device) =
-                                opts_map.get(&Value::String("device".to_string()))
+                            if let Some(device) = opts_map.get(Value::String("device".to_string()))
                             {
                                 if let Some(path) = device.as_str() {
                                     check_denied_path(&format!("volume:{}", name), path)?;
@@ -461,12 +452,12 @@ pub fn validate_compose_with_options(
     let value: Value = serde_yaml::from_str(compose_yml)
         .map_err(|e| RociError::Validation(format!("Invalid YAML: {}", e)))?;
 
-    let root = value.as_mapping().ok_or_else(|| {
-        RociError::Validation("Compose file must be a YAML mapping".to_string())
-    })?;
+    let root = value
+        .as_mapping()
+        .ok_or_else(|| RociError::Validation("Compose file must be a YAML mapping".to_string()))?;
 
     // Check services for extended options
-    if let Some(services) = root.get(&Value::String("services".to_string())) {
+    if let Some(services) = root.get(Value::String("services".to_string())) {
         if let Some(services_map) = services.as_mapping() {
             for (service_name, service_def) in services_map {
                 let name = service_name.as_str().unwrap_or("<unknown>");
@@ -475,7 +466,7 @@ pub fn validate_compose_with_options(
                     // Check privileged mode
                     if !options.allow_privileged {
                         if let Some(privileged) =
-                            service_map.get(&Value::String("privileged".to_string()))
+                            service_map.get(Value::String("privileged".to_string()))
                         {
                             if privileged.as_bool() == Some(true) {
                                 return Err(RociError::Validation(format!(
@@ -489,7 +480,7 @@ pub fn validate_compose_with_options(
                     // Check host network mode
                     if !options.allow_host_network {
                         if let Some(network_mode) =
-                            service_map.get(&Value::String("network_mode".to_string()))
+                            service_map.get(Value::String("network_mode".to_string()))
                         {
                             if network_mode.as_str() == Some("host") {
                                 return Err(RociError::Validation(format!(
@@ -502,8 +493,7 @@ pub fn validate_compose_with_options(
 
                     // Check additional denied paths in volumes
                     if !options.additional_denied_paths.is_empty() {
-                        if let Some(volumes) =
-                            service_map.get(&Value::String("volumes".to_string()))
+                        if let Some(volumes) = service_map.get(Value::String("volumes".to_string()))
                         {
                             check_additional_denied_paths(name, volumes, options)?;
                         }
@@ -539,13 +529,13 @@ fn check_additional_denied_paths(
             }
             Value::Mapping(vol_map) => {
                 let vol_type = vol_map
-                    .get(&Value::String("type".to_string()))
+                    .get(Value::String("type".to_string()))
                     .and_then(|v| v.as_str())
                     .unwrap_or("volume");
 
                 if vol_type == "bind" {
                     vol_map
-                        .get(&Value::String("source".to_string()))
+                        .get(Value::String("source".to_string()))
                         .and_then(|v| v.as_str())
                 } else {
                     None

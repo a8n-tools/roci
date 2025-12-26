@@ -154,17 +154,14 @@ pub async fn list(state: web::Data<AppState>) -> HttpResponse {
 /// GET /applications/new - New application form
 pub async fn new_form(req: HttpRequest, state: web::Data<AppState>) -> HttpResponse {
     // Check for preselected agent from query string
-    let selected_agent = req
-        .query_string()
-        .split('&')
-        .find_map(|pair| {
-            let mut parts = pair.split('=');
-            if parts.next() == Some("agent") {
-                parts.next().and_then(|v| Uuid::parse_str(v).ok())
-            } else {
-                None
-            }
-        });
+    let selected_agent = req.query_string().split('&').find_map(|pair| {
+        let mut parts = pair.split('=');
+        if parts.next() == Some("agent") {
+            parts.next().and_then(|v| Uuid::parse_str(v).ok())
+        } else {
+            None
+        }
+    });
 
     // Get approved agents for dropdown
     let db_agents = state
@@ -176,7 +173,7 @@ pub async fn new_form(req: HttpRequest, state: web::Data<AppState>) -> HttpRespo
     let agents: Vec<AgentOption> = db_agents
         .into_iter()
         .map(|a| {
-            let selected = selected_agent.map_or(false, |sel| sel == a.id);
+            let selected = selected_agent == Some(a.id);
             AgentOption {
                 id: a.id,
                 hostname: a.hostname,
@@ -210,10 +207,7 @@ pub async fn new_form(req: HttpRequest, state: web::Data<AppState>) -> HttpRespo
 }
 
 /// POST /applications - Create new application
-pub async fn create(
-    form: web::Form<CreateAppForm>,
-    state: web::Data<AppState>,
-) -> HttpResponse {
+pub async fn create(form: web::Form<CreateAppForm>, state: web::Data<AppState>) -> HttpResponse {
     let agent_id = form
         .agent_id
         .as_ref()
@@ -333,7 +327,7 @@ pub async fn edit_form(path: web::Path<Uuid>, state: web::Data<AppState>) -> Htt
     let agents: Vec<AgentOption> = db_agents
         .into_iter()
         .map(|a| {
-            let selected = selected_agent_id.map_or(false, |sel| sel == a.id);
+            let selected = selected_agent_id == Some(a.id);
             AgentOption {
                 id: a.id,
                 hostname: a.hostname,
@@ -576,7 +570,8 @@ struct DeleteConfirmTemplate {
 
 /// Status polling template.
 #[derive(Template)]
-#[template(source = r#"
+#[template(
+    source = r#"
 {% if status == "running" %}
 <span class="status-indicator success">
     <span class="status-dot"></span>
@@ -609,7 +604,9 @@ struct DeleteConfirmTemplate {
     {{ status }}
 </span>
 {% endif %}
-"#, ext = "html")]
+"#,
+    ext = "html"
+)]
 struct StatusTemplate {
     status: String,
     #[allow(dead_code)]
@@ -618,7 +615,8 @@ struct StatusTemplate {
 
 /// Template selector component template.
 #[derive(Template)]
-#[template(source = r#"
+#[template(
+    source = r#"
 {% for template in templates %}
 <div class="template-item" data-template="{{ template.name }}">
     <div class="template-info">
@@ -637,7 +635,9 @@ struct StatusTemplate {
     <p class="text-muted">No templates available. Add templates to the repository first.</p>
 </div>
 {% endif %}
-"#, ext = "html")]
+"#,
+    ext = "html"
+)]
 struct TemplateSelectorTemplate {
     templates: Vec<TemplateInfo>,
 }

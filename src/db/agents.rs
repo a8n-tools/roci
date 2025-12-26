@@ -27,12 +27,12 @@ impl<'r> FromRow<'r, PgRow> for AgentRow {
     fn from_row(row: &'r PgRow) -> Result<Self, sqlx::Error> {
         // PostgreSQL INET type is returned as a string representation
         let ip_str: String = row.try_get("ip_address")?;
-        let ip_address: IpAddr = ip_str
-            .parse()
-            .map_err(|e| sqlx::Error::Decode(Box::new(std::io::Error::new(
+        let ip_address: IpAddr = ip_str.parse().map_err(|e| {
+            sqlx::Error::Decode(Box::new(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
                 format!("Invalid IP address: {}", e),
-            ))))?;
+            )))
+        })?;
 
         Ok(AgentRow {
             id: row.try_get("id")?,

@@ -36,9 +36,10 @@ pub struct TemplateVariable {
 }
 
 /// Type of a template variable.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum VariableType {
+    #[default]
     String,
     Number,
     Boolean,
@@ -47,12 +48,6 @@ pub enum VariableType {
     Email,
     Url,
     Password,
-}
-
-impl Default for VariableType {
-    fn default() -> Self {
-        VariableType::String
-    }
 }
 
 /// Parsed template configuration.
@@ -95,7 +90,12 @@ impl TemplateParser {
     }
 
     /// Parse a template file and extract configuration.
-    pub fn parse(&self, content: &str, name: &str, version: &str) -> Result<TemplateConfig, RociError> {
+    pub fn parse(
+        &self,
+        content: &str,
+        name: &str,
+        version: &str,
+    ) -> Result<TemplateConfig, RociError> {
         let mut variables = Vec::new();
         let mut seen_vars = std::collections::HashSet::new();
 
@@ -167,9 +167,8 @@ impl TemplateParser {
 
     /// Apply metadata from a metadata.yml file to the config.
     fn apply_metadata(&self, config: &mut TemplateConfig, metadata: &str) -> Result<(), RociError> {
-        let meta: serde_yaml::Value = serde_yaml::from_str(metadata).map_err(|e| {
-            RociError::Template(format!("Failed to parse metadata YAML: {}", e))
-        })?;
+        let meta: serde_yaml::Value = serde_yaml::from_str(metadata)
+            .map_err(|e| RociError::Template(format!("Failed to parse metadata YAML: {}", e)))?;
 
         // Extract top-level metadata
         if let Some(title) = meta.get("title").and_then(|v| v.as_str()) {
@@ -258,7 +257,8 @@ impl TemplateParser {
     fn create_variable(&self, name: &str, default: Option<&str>) -> TemplateVariable {
         // Infer type and secret status from common naming patterns
         let name_lower = name.to_lowercase();
-        let (var_type, secret) = if name_lower.contains("password") || name_lower.contains("secret") {
+        let (var_type, secret) = if name_lower.contains("password") || name_lower.contains("secret")
+        {
             (VariableType::Password, true)
         } else if name_lower.contains("port") {
             (VariableType::Port, false)
@@ -280,7 +280,10 @@ impl TemplateParser {
                 let mut chars = word.chars();
                 match chars.next() {
                     None => String::new(),
-                    Some(first) => first.to_uppercase().collect::<String>() + chars.as_str().to_lowercase().as_str(),
+                    Some(first) => {
+                        first.to_uppercase().collect::<String>()
+                            + chars.as_str().to_lowercase().as_str()
+                    }
                 }
             })
             .collect::<Vec<_>>()
@@ -313,7 +316,10 @@ impl TemplateParser {
             .replace_all(&result, |caps: &regex::Captures| {
                 let var_name = &caps[1];
                 let default = &caps[2];
-                variables.get(var_name).cloned().unwrap_or_else(|| default.to_string())
+                variables
+                    .get(var_name)
+                    .cloned()
+                    .unwrap_or_else(|| default.to_string())
             })
             .to_string();
 
@@ -382,12 +388,22 @@ services:
         let config = parser.parse(template, "postgres", "1.0").unwrap();
 
         assert_eq!(config.variables.len(), 3);
-        assert!(config.variables.iter().any(|v| v.name == "POSTGRES_VERSION"));
+        assert!(config
+            .variables
+            .iter()
+            .any(|v| v.name == "POSTGRES_VERSION"));
         assert!(config.variables.iter().any(|v| v.name == "POSTGRES_USER"));
-        assert!(config.variables.iter().any(|v| v.name == "POSTGRES_PASSWORD"));
+        assert!(config
+            .variables
+            .iter()
+            .any(|v| v.name == "POSTGRES_PASSWORD"));
 
         // Check that password is marked as secret
-        let password_var = config.variables.iter().find(|v| v.name == "POSTGRES_PASSWORD").unwrap();
+        let password_var = config
+            .variables
+            .iter()
+            .find(|v| v.name == "POSTGRES_PASSWORD")
+            .unwrap();
         assert!(password_var.secret);
         assert_eq!(password_var.var_type, VariableType::Password);
     }
@@ -407,11 +423,19 @@ services:
 
         assert_eq!(config.variables.len(), 2);
 
-        let nginx_version = config.variables.iter().find(|v| v.name == "NGINX_VERSION").unwrap();
+        let nginx_version = config
+            .variables
+            .iter()
+            .find(|v| v.name == "NGINX_VERSION")
+            .unwrap();
         assert_eq!(nginx_version.default, Some("latest".to_string()));
         assert!(!nginx_version.required);
 
-        let http_port = config.variables.iter().find(|v| v.name == "HTTP_PORT").unwrap();
+        let http_port = config
+            .variables
+            .iter()
+            .find(|v| v.name == "HTTP_PORT")
+            .unwrap();
         assert_eq!(http_port.default, Some("80".to_string()));
         assert_eq!(http_port.var_type, VariableType::Port);
     }
@@ -479,20 +503,40 @@ ${DATA_PATH}
 
         let config = parser.parse(template, "test", "1.0").unwrap();
 
-        let password = config.variables.iter().find(|v| v.name == "DB_PASSWORD").unwrap();
+        let password = config
+            .variables
+            .iter()
+            .find(|v| v.name == "DB_PASSWORD")
+            .unwrap();
         assert_eq!(password.var_type, VariableType::Password);
         assert!(password.secret);
 
-        let port = config.variables.iter().find(|v| v.name == "HTTP_PORT").unwrap();
+        let port = config
+            .variables
+            .iter()
+            .find(|v| v.name == "HTTP_PORT")
+            .unwrap();
         assert_eq!(port.var_type, VariableType::Port);
 
-        let email = config.variables.iter().find(|v| v.name == "ADMIN_EMAIL").unwrap();
+        let email = config
+            .variables
+            .iter()
+            .find(|v| v.name == "ADMIN_EMAIL")
+            .unwrap();
         assert_eq!(email.var_type, VariableType::Email);
 
-        let url = config.variables.iter().find(|v| v.name == "BASE_URL").unwrap();
+        let url = config
+            .variables
+            .iter()
+            .find(|v| v.name == "BASE_URL")
+            .unwrap();
         assert_eq!(url.var_type, VariableType::Url);
 
-        let path = config.variables.iter().find(|v| v.name == "DATA_PATH").unwrap();
+        let path = config
+            .variables
+            .iter()
+            .find(|v| v.name == "DATA_PATH")
+            .unwrap();
         assert_eq!(path.var_type, VariableType::Path);
     }
 }

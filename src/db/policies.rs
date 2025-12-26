@@ -42,7 +42,7 @@ impl PolicyRow {
     /// Convert a database row to an ApprovalPolicy.
     pub fn to_policy(&self) -> Result<ApprovalPolicy, RociError> {
         let match_type = self.parse_match_type()?;
-        let action = PolicyAction::from_str(&self.action)
+        let action = PolicyAction::parse(&self.action)
             .ok_or_else(|| RociError::Database(format!("Invalid action: {}", self.action)))?;
 
         Ok(ApprovalPolicy {

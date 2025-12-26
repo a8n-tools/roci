@@ -163,8 +163,7 @@ pub async fn reject(
 ) -> HttpResponse {
     let id = path.into_inner();
     let reason = body
-        .map(|b| b.reason.clone())
-        .flatten()
+        .and_then(|b| b.reason.clone())
         .unwrap_or_else(|| "Rejected by administrator".to_string());
 
     // First check if agent exists and is pending

@@ -38,7 +38,11 @@ pub enum Command {
         port: u16,
 
         /// PostgreSQL database URL
-        #[arg(long, env = "DATABASE_URL", default_value = "postgres://roci:roci@localhost:5432/roci")]
+        #[arg(
+            long,
+            env = "DATABASE_URL",
+            default_value = "postgres://roci:roci@localhost:5432/roci"
+        )]
         database_url: String,
     },
 

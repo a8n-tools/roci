@@ -13,6 +13,7 @@ pub mod ca;
 pub mod deploy;
 pub mod middleware;
 pub mod policies;
+#[allow(clippy::module_inception)]
 pub mod server;
 pub mod state;
 pub mod web;

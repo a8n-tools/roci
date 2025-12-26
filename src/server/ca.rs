@@ -7,9 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use rcgen::{
-    BasicConstraints, CertificateParams, DnType, IsCa, KeyPair, KeyUsagePurpose,
-};
+use rcgen::{BasicConstraints, CertificateParams, DnType, IsCa, KeyPair, KeyUsagePurpose};
 use sha2::{Digest, Sha256};
 use time::OffsetDateTime;
 use tokio::sync::RwLock;
@@ -108,9 +106,9 @@ impl CertificateAuthority {
         ca_params.not_after = OffsetDateTime::from(SystemTime::now() + validity_duration);
 
         // Generate self-signed CA certificate
-        let ca_cert = ca_params
-            .self_signed(&ca_key)
-            .map_err(|e| RociError::Certificate(format!("Failed to generate CA certificate: {}", e)))?;
+        let ca_cert = ca_params.self_signed(&ca_key).map_err(|e| {
+            RociError::Certificate(format!("Failed to generate CA certificate: {}", e))
+        })?;
 
         let ca_cert_pem = ca_cert.pem();
         let ca_key_pem = ca_key.serialize_pem();
@@ -144,10 +142,7 @@ impl CertificateAuthority {
     /// Load existing CA from disk.
     fn load(paths: CredentialPaths) -> Result<Self, RociError> {
         let ca_key_pem = fs::read_to_string(&paths.key_path).map_err(|e| {
-            RociError::Certificate(format!(
-                "Failed to read CA key {:?}: {}",
-                paths.key_path, e
-            ))
+            RociError::Certificate(format!("Failed to read CA key {:?}: {}", paths.key_path, e))
         })?;
 
         let ca_cert_pem = fs::read_to_string(&paths.cert_path).map_err(|e| {
@@ -196,8 +191,9 @@ impl CertificateAuthority {
         // Generate a new key pair for the agent
         // In a full implementation, we would extract the public key from the CSR
         // For now, we generate a new keypair (the agent will use its own key)
-        let agent_key = KeyPair::generate_for(CA_KEY_ALGORITHM)
-            .map_err(|e| RociError::Certificate(format!("Failed to generate agent keypair: {}", e)))?;
+        let agent_key = KeyPair::generate_for(CA_KEY_ALGORITHM).map_err(|e| {
+            RociError::Certificate(format!("Failed to generate agent keypair: {}", e))
+        })?;
 
         // Create certificate parameters
         let mut cert_params = CertificateParams::default();
@@ -301,9 +297,9 @@ impl CertificateAuthority {
 
         let now = rustls::pki_types::UnixTime::now();
 
-        verifier
-            .verify_client_cert(&cert, &[], now)
-            .map_err(|e| RociError::Certificate(format!("Certificate verification failed: {}", e)))?;
+        verifier.verify_client_cert(&cert, &[], now).map_err(|e| {
+            RociError::Certificate(format!("Certificate verification failed: {}", e))
+        })?;
 
         // For simplicity, return a placeholder agent ID
         // In production, extract CN from certificate using x509-parser

@@ -75,15 +75,16 @@ pub async fn step1_submit(
             error: Some("Domain or IP address is required.".to_string()),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
 
     // Basic validation: must look like a domain or IP
-    let is_valid = domain.contains('.')
-        || domain == "localhost"
-        || domain.parse::<std::net::IpAddr>().is_ok();
+    let is_valid =
+        domain.contains('.') || domain == "localhost" || domain.parse::<std::net::IpAddr>().is_ok();
 
     if !is_valid {
         let template = Step1Template {
@@ -92,7 +93,9 @@ pub async fn step1_submit(
             error: Some("Please enter a valid domain name or IP address.".to_string()),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
@@ -167,7 +170,9 @@ pub async fn step2_submit(
             error: Some("Username must be at least 3 characters.".to_string()),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
@@ -180,7 +185,9 @@ pub async fn step2_submit(
             error: Some("Password must be at least 12 characters.".to_string()),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
@@ -193,7 +200,9 @@ pub async fn step2_submit(
             error: Some("Passwords do not match.".to_string()),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
@@ -280,8 +289,8 @@ pub async fn step3_submit(
         let wizard = state.read().await;
         let totp_secret = wizard.totp_secret.clone().unwrap_or_default();
         let admin_username = wizard.admin_username.clone().unwrap_or_default();
-        let qr_code_svg = generate_totp_qr_code(&totp_secret, &admin_username)
-            .unwrap_or_else(|_| String::new());
+        let qr_code_svg =
+            generate_totp_qr_code(&totp_secret, &admin_username).unwrap_or_else(|_| String::new());
 
         let template = Step3Template {
             version: VERSION,
@@ -290,7 +299,9 @@ pub async fn step3_submit(
             error: Some("Please enter a valid 6-digit code.".to_string()),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
@@ -300,23 +311,24 @@ pub async fn step3_submit(
     let totp_secret = wizard.totp_secret.clone().unwrap_or_default();
     let admin_username = wizard.admin_username.clone().unwrap_or_default();
 
-    let is_valid = match validate_totp_code(&totp_secret, &totp_code) {
-        Ok(valid) => valid,
-        Err(_) => false,
-    };
+    let is_valid = validate_totp_code(&totp_secret, &totp_code).unwrap_or_default();
 
     if !is_valid {
-        let qr_code_svg = generate_totp_qr_code(&totp_secret, &admin_username)
-            .unwrap_or_else(|_| String::new());
+        let qr_code_svg =
+            generate_totp_qr_code(&totp_secret, &admin_username).unwrap_or_else(|_| String::new());
 
         let template = Step3Template {
             version: VERSION,
             totp_secret,
             qr_code_svg,
-            error: Some("Invalid code. Please check your authenticator app and try again.".to_string()),
+            error: Some(
+                "Invalid code. Please check your authenticator app and try again.".to_string(),
+            ),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
@@ -499,6 +511,7 @@ pub async fn step5(state: web::Data<SharedWizardState>) -> HttpResponse {
 pub struct Step5Form {
     confirm_text: String,
     #[serde(default)]
+    #[allow(dead_code)]
     saved_credentials: Option<String>,
 }
 
@@ -519,7 +532,9 @@ pub async fn step5_submit(
             error: Some("Please type 'I HAVE SAVED THIS' exactly.".to_string()),
         };
         return match template.render() {
-            Ok(body) => HttpResponse::BadRequest().content_type("text/html").body(body),
+            Ok(body) => HttpResponse::BadRequest()
+                .content_type("text/html")
+                .body(body),
             Err(e) => HttpResponse::InternalServerError().body(format!("Template error: {}", e)),
         };
     }
@@ -663,6 +678,9 @@ mod tests {
         // Note: This could theoretically pass if 000000 is the current code,
         // but that's extremely unlikely (1 in 1,000,000)
         // We test that validation works, not that it always fails
-        assert!(is_valid == true || is_valid == false, "Validation should return a boolean");
+        assert!(
+            is_valid == true || is_valid == false,
+            "Validation should return a boolean"
+        );
     }
 }

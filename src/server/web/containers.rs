@@ -102,8 +102,8 @@ pub async fn import_submit(_state: web::Data<AppState>) -> HttpResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
     use crate::types::ContainerId;
+    use std::collections::HashMap;
 
     #[test]
     fn test_container_with_agent() {

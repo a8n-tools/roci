@@ -88,24 +88,21 @@ impl TemplateRepository {
 
     /// Clone the repository.
     fn clone_repo(&self) -> Result<(), RociError> {
-        info!("Cloning template repository from {} to {:?}", self.url, self.local_path);
+        info!(
+            "Cloning template repository from {} to {:?}",
+            self.url, self.local_path
+        );
 
         // Create parent directory if needed
         if let Some(parent) = self.local_path.parent() {
             fs::create_dir_all(parent).map_err(|e| {
-                RociError::Template(format!(
-                    "Failed to create directory {:?}: {}",
-                    parent, e
-                ))
+                RociError::Template(format!("Failed to create directory {:?}: {}", parent, e))
             })?;
         }
 
         // Clone the repository
         Repository::clone(&self.url, &self.local_path).map_err(|e| {
-            RociError::Template(format!(
-                "Failed to clone repository {}: {}",
-                self.url, e
-            ))
+            RociError::Template(format!("Failed to clone repository {}: {}", self.url, e))
         })?;
 
         info!("Repository cloned successfully");
@@ -124,28 +121,24 @@ impl TemplateRepository {
         })?;
 
         // Find the remote
-        let mut remote = repo.find_remote("origin").map_err(|e| {
-            RociError::Template(format!("Failed to find remote 'origin': {}", e))
-        })?;
+        let mut remote = repo
+            .find_remote("origin")
+            .map_err(|e| RociError::Template(format!("Failed to find remote 'origin': {}", e)))?;
 
         // Fetch from origin
         let mut fetch_options = FetchOptions::new();
         remote
             .fetch(&[&self.branch], Some(&mut fetch_options), None)
-            .map_err(|e| {
-                RociError::Template(format!("Failed to fetch from origin: {}", e))
-            })?;
+            .map_err(|e| RociError::Template(format!("Failed to fetch from origin: {}", e)))?;
 
         // Get the fetch head
-        let fetch_head = repo.find_reference("FETCH_HEAD").map_err(|e| {
-            RociError::Template(format!("Failed to find FETCH_HEAD: {}", e))
-        })?;
+        let fetch_head = repo
+            .find_reference("FETCH_HEAD")
+            .map_err(|e| RociError::Template(format!("Failed to find FETCH_HEAD: {}", e)))?;
 
         let fetch_commit = repo
             .reference_to_annotated_commit(&fetch_head)
-            .map_err(|e| {
-                RociError::Template(format!("Failed to get fetch commit: {}", e))
-            })?;
+            .map_err(|e| RociError::Template(format!("Failed to get fetch commit: {}", e)))?;
 
         // Reset to the fetched commit (fast-forward)
         let object = repo
@@ -235,7 +228,11 @@ impl TemplateRepository {
         // Pattern for version directories: v1/, v2.0/, etc.
         let dir_pattern = Regex::new(r"^v([\d.]+)$").expect("Invalid regex pattern");
 
-        for entry in WalkDir::new(dir).max_depth(2).into_iter().filter_map(|e| e.ok()) {
+        for entry in WalkDir::new(dir)
+            .max_depth(2)
+            .into_iter()
+            .filter_map(|e| e.ok())
+        {
             let path = entry.path();
             let name = path.file_name().unwrap_or_default().to_string_lossy();
 
@@ -277,10 +274,10 @@ impl TemplateRepository {
         let default_compose_yaml = dir.join("compose.yaml");
         let default_template = dir.join("template.yml");
 
-        if default_compose.exists() || default_compose_yaml.exists() || default_template.exists() {
-            if !versions.contains(&"latest".to_string()) {
-                versions.push("latest".to_string());
-            }
+        if (default_compose.exists() || default_compose_yaml.exists() || default_template.exists())
+            && !versions.contains(&"latest".to_string())
+        {
+            versions.push("latest".to_string());
         }
 
         // Sort versions (latest first, then reverse semantic order)
@@ -361,9 +358,15 @@ impl TemplateRepository {
         } else {
             vec![
                 // Version subdirectory
-                template_dir.join(format!("v{}", version)).join("compose.yml"),
-                template_dir.join(format!("v{}", version)).join("compose.yaml"),
-                template_dir.join(format!("v{}", version)).join("template.yml"),
+                template_dir
+                    .join(format!("v{}", version))
+                    .join("compose.yml"),
+                template_dir
+                    .join(format!("v{}", version))
+                    .join("compose.yaml"),
+                template_dir
+                    .join(format!("v{}", version))
+                    .join("template.yml"),
                 // Versioned files
                 template_dir.join(format!("template-v{}.yml", version)),
                 template_dir.join(format!("template-v{}.yaml", version)),
@@ -539,11 +542,7 @@ services:
         fs::create_dir_all(temp_dir.path().join(".git")).unwrap();
 
         // Create versioned template
-        fs::write(
-            nginx_dir.join("template-v2.yml"),
-            "image: nginx:2.0",
-        )
-        .unwrap();
+        fs::write(nginx_dir.join("template-v2.yml"), "image: nginx:2.0").unwrap();
 
         let repo = TemplateRepository::new(
             "https://example.com/templates.git",

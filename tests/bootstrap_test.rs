@@ -58,7 +58,10 @@ async fn start_bootstrap_server() -> BootstrapServerHandle {
         }
     }
 
-    BootstrapServerHandle { url, _handle: handle }
+    BootstrapServerHandle {
+        url,
+        _handle: handle,
+    }
 }
 
 #[tokio::test]
@@ -87,7 +90,11 @@ async fn test_bootstrap_step1_get() {
         .await
         .unwrap();
 
-    assert!(resp.status().is_success(), "Expected success, got {}", resp.status());
+    assert!(
+        resp.status().is_success(),
+        "Expected success, got {}",
+        resp.status()
+    );
     let body = resp.text().await.unwrap();
 
     // Step 1 is the domain configuration page

@@ -52,7 +52,10 @@ impl DockerClient {
                 .map(|n| n.trim_start_matches('/').to_string())
                 .unwrap_or_else(|| "unknown".to_string());
 
-            let image = container.image.clone().unwrap_or_else(|| "unknown".to_string());
+            let image = container
+                .image
+                .clone()
+                .unwrap_or_else(|| "unknown".to_string());
 
             let state = Self::convert_container_state(
                 container.state.as_deref(),
@@ -186,7 +189,7 @@ impl DockerClient {
                     status_code: 304, ..
                 } => {
                     // Container already stopped, not an error
-                    return RociError::Docker("Container already stopped".to_string());
+                    RociError::Docker("Container already stopped".to_string())
                 }
                 _ => RociError::Docker(format!("Failed to stop container {}: {}", id, e)),
             })?;

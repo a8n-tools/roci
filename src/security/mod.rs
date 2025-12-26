@@ -7,7 +7,7 @@ pub mod tls;
 pub mod volume;
 
 pub use tls::{
-    generate_csr, fingerprint, load_client_config, load_server_config, AgentCertificate,
+    fingerprint, generate_csr, load_client_config, load_server_config, AgentCertificate,
     CredentialManager, CredentialPaths, CsrResult,
 };
 pub use volume::VolumeValidator;

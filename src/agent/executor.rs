@@ -297,7 +297,10 @@ impl CommandExecutor {
         );
 
         let result = if remove_volumes {
-            warn!("Removing project {} WITH volumes - data will be deleted!", project);
+            warn!(
+                "Removing project {} WITH volumes - data will be deleted!",
+                project
+            );
             self.compose.down_with_volumes(project).await
         } else {
             self.compose.down(project).await
@@ -451,10 +454,8 @@ impl CommandExecutor {
         info!("Getting status for project: {}", project);
 
         match self.compose.ps(project).await {
-            Ok(result) => {
-                CommandResult::success("Status retrieved")
-                    .with_output(Some(result.stdout), Some(result.stderr))
-            }
+            Ok(result) => CommandResult::success("Status retrieved")
+                .with_output(Some(result.stdout), Some(result.stderr)),
             Err(e) => {
                 error!("Failed to get status for project {}: {}", project, e);
                 CommandResult::failure(format!("Status failed: {}", e))
@@ -532,7 +533,7 @@ impl CommandExecutor {
             }
         } else if let Some(volume_map) = volume.as_mapping() {
             // Object format: { type: bind, source: /host/path, target: /container/path }
-            if let Some(source) = volume_map.get(&serde_yaml::Value::String("source".to_string())) {
+            if let Some(source) = volume_map.get(serde_yaml::Value::String("source".to_string())) {
                 if let Some(src_str) = source.as_str() {
                     if src_str.starts_with('/') {
                         Some(src_str.to_string())
@@ -585,8 +586,9 @@ impl CommandExecutor {
         }
 
         // Verify the result is still valid YAML
-        serde_yaml::from_str::<serde_yaml::Value>(&result)
-            .map_err(|e| RociError::Validation(format!("Invalid YAML after env injection: {}", e)))?;
+        serde_yaml::from_str::<serde_yaml::Value>(&result).map_err(|e| {
+            RociError::Validation(format!("Invalid YAML after env injection: {}", e))
+        })?;
 
         Ok(result)
     }
@@ -675,7 +677,8 @@ mod tests {
 
     #[test]
     fn test_agent_command_deserialization() {
-        let json = r#"{"command_type":"deploy","project":"myapp","compose_yaml":"version: '3'","env":{}}"#;
+        let json =
+            r#"{"command_type":"deploy","project":"myapp","compose_yaml":"version: '3'","env":{}}"#;
         let cmd: AgentCommand = serde_json::from_str(json).unwrap();
         match cmd {
             AgentCommand::Deploy { project, .. } => {

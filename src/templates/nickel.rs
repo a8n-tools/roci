@@ -53,8 +53,11 @@ impl NickelRenderer {
             input, template
         );
 
-        debug!("Rendering Nickel template with {} variables and {} secrets",
-            variables.len(), secrets.len());
+        debug!(
+            "Rendering Nickel template with {} variables and {} secrets",
+            variables.len(),
+            secrets.len()
+        );
 
         // Try library evaluation first
         match self.eval_nickel(&program_source) {
@@ -152,7 +155,10 @@ import "{}""#,
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(RociError::Template(format!("Nickel CLI failed: {}", stderr)));
+            return Err(RociError::Template(format!(
+                "Nickel CLI failed: {}",
+                stderr
+            )));
         }
 
         let yaml = String::from_utf8(output.stdout)
@@ -180,7 +186,10 @@ import "{}""#,
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(RociError::Template(format!("Nickel CLI failed: {}", stderr)));
+            return Err(RociError::Template(format!(
+                "Nickel CLI failed: {}",
+                stderr
+            )));
         }
 
         let yaml = String::from_utf8(output.stdout)
@@ -214,12 +223,20 @@ fn build_input_record(
 
     // Add regular variables
     for (key, value) in variables {
-        fields.push(format!("  {} = {},", escape_nickel_key(key), escape_nickel_string(value)));
+        fields.push(format!(
+            "  {} = {},",
+            escape_nickel_key(key),
+            escape_nickel_string(value)
+        ));
     }
 
     // Add secrets (with special handling for logging)
     for (key, value) in secrets {
-        fields.push(format!("  {} = {},", escape_nickel_key(key), escape_nickel_string(value)));
+        fields.push(format!(
+            "  {} = {},",
+            escape_nickel_key(key),
+            escape_nickel_string(value)
+        ));
     }
 
     if fields.is_empty() {
@@ -261,12 +278,14 @@ pub fn validate_compose_yaml(yaml: &str) -> Result<(), RociError> {
         .map_err(|e| RociError::Template(format!("Invalid YAML output: {}", e)))?;
 
     // Check for required docker-compose structure
-    let map = value.as_mapping().ok_or_else(|| {
-        RociError::Template("Compose output must be a YAML mapping".to_string())
-    })?;
+    let map = value
+        .as_mapping()
+        .ok_or_else(|| RociError::Template("Compose output must be a YAML mapping".to_string()))?;
 
     // Validate known top-level keys
-    let valid_keys = ["version", "services", "volumes", "networks", "configs", "secrets", "name"];
+    let valid_keys = [
+        "version", "services", "volumes", "networks", "configs", "secrets", "name",
+    ];
     for key in map.keys() {
         if let Some(key_str) = key.as_str() {
             if !valid_keys.contains(&key_str) && !key_str.starts_with("x-") {
@@ -276,7 +295,7 @@ pub fn validate_compose_yaml(yaml: &str) -> Result<(), RociError> {
     }
 
     // Services is recommended (but not strictly required for fragments)
-    if !map.contains_key(&serde_yaml::Value::String("services".to_string())) {
+    if !map.contains_key(serde_yaml::Value::String("services".to_string())) {
         debug!("Compose file has no services section");
     }
 
